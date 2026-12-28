@@ -2,7 +2,7 @@
 
 /* Grounded editorial design tokens (blueprint section 03) */
 @theme {
-  --color-canvas: #f9f9f7;
+  --color-canvas: #fafafa;
   --color-surface: #ffffff;
   --color-ink: #111827;
   --color-line: #e5e7eb;
@@ -10,8 +10,9 @@
   --color-brand-dark: #115e59;
   --color-brand-soft: #f0fdfa;
 
-  --font-sans: var(--font-sans-google), "Inter", "DM Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
-  --font-display: var(--font-display-google), "Plus Jakarta Sans", "Outfit", "Segoe UI", system-ui, sans-serif;
+  --font-sans: var(--font-sans), "Plus Jakarta Sans", "Inter", "DM Sans", system-ui, -apple-system, sans-serif;
+  --font-display: var(--font-sans), "Plus Jakarta Sans", "Inter", "Segoe UI", system-ui, sans-serif;
+  --font-serif: var(--font-serif-italic), "Instrument Serif", "Iowan Old Style", Georgia, "Times New Roman", serif;
 
   --radius-2xl: 1rem;
   --radius-3xl: 1.5rem;

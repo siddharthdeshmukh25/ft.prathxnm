@@ -1,18 +1,20 @@
 import type { Metadata } from "next";
-import { Plus_Jakarta_Sans, Inter } from "next/font/google";
+import { Instrument_Serif, Plus_Jakarta_Sans } from "next/font/google";
 import { getSiteSettings } from "@/lib/queries";
 import "./globals.css";
 
-const display = Plus_Jakarta_Sans({
+const ui = Plus_Jakarta_Sans({
   subsets: ["latin"],
-  variable: "--font-display-google",
-  weight: ["500", "600", "700", "800"],
+  variable: "--font-sans",
+  weight: ["400", "500", "600", "700"],
   display: "swap",
 });
 
-const body = Inter({
+const serifItalic = Instrument_Serif({
   subsets: ["latin"],
-  variable: "--font-sans-google",
+  variable: "--font-serif-italic",
+  style: "italic",
+  weight: ["400"],
   display: "swap",
 });
 
@@ -48,7 +50,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${display.variable} ${body.variable}`}>
+    <html lang="en" className={`${ui.variable} ${serifItalic.variable}`}>
       <body className="bg-canvas font-sans text-ink antialiased">{children}</body>
     </html>
   );

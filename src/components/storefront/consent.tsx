@@ -23,28 +23,29 @@ export function CookieBanner() {
 
   return (
     <div
-      className="fixed inset-x-3 bottom-3 z-50 mx-auto max-w-2xl rounded-2xl border border-line bg-white p-4 shadow-xl sm:flex sm:items-center sm:gap-4"
+      className="fixed bottom-4 left-4 right-4 z-50 mx-auto max-w-sm rounded-2xl border border-neutral-200 bg-white p-4 shadow-sm sm:left-auto sm:right-4"
       role="dialog"
       aria-label="Cookie consent"
     >
-      <p className="flex-1 text-sm leading-relaxed text-ink/70">
-        We use essential cookies to keep the site working. With your consent, we also use simple privacy-first analytics.{" "}
-        <Link href="/policies/cookie-policy" className="font-medium text-brand underline">
+      <p className="text-sm leading-relaxed text-neutral-600">
+        We use essential cookies to keep the site working. With your consent, we also use simple
+        privacy-first analytics.{" "}
+        <Link href="/policies/cookie-policy" className="font-medium text-neutral-900 underline">
           Cookie Policy
         </Link>
       </p>
-      <div className="mt-3 flex shrink-0 gap-2 sm:mt-0">
+      <div className="mt-3 flex flex-col gap-2 sm:flex-row">
         <button
           type="button"
           onClick={() => choose("essential")}
-          className="rounded-full border border-line px-4 py-2 text-xs font-semibold transition hover:bg-canvas"
+          className="inline-flex h-9 flex-1 items-center justify-center rounded-full border border-neutral-200 px-4 text-xs font-semibold text-neutral-700 transition hover:bg-neutral-50"
         >
           Essential Only
         </button>
         <button
           type="button"
           onClick={() => choose("accepted")}
-          className="rounded-full bg-ink px-4 py-2 text-xs font-semibold text-white transition hover:bg-ink/90"
+          className="inline-flex h-9 flex-1 items-center justify-center rounded-full bg-neutral-900 px-4 text-xs font-semibold text-white transition hover:bg-neutral-800"
         >
           Accept Analytics
         </button>
