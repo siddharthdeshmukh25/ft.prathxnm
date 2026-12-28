@@ -253,7 +253,7 @@ export function CheckoutForm({
   cancelled?: boolean;
 }) {
   const router = useRouter();
-  const { currency, setCurrency } = useCurrency();
+  const { currency } = useCurrency();
   const [gatewayChoice, setGatewayChoice] = useState<"paypal" | "razorpay">("paypal");
   const [status, setStatus] = useState<"idle" | "sending" | "error">("idle");
   const [err, setErr] = useState("");
@@ -353,24 +353,6 @@ export function CheckoutForm({
     <form onSubmit={submit} className="space-y-5">
       <div className="rounded-2xl border border-brand/20 bg-brand/5 p-4 text-sm text-brand-dark">
         No account needed — your resource and invoice will be sent directly to this email right after payment.
-      </div>
-
-      <div>
-        <Label>Currency</Label>
-        <div className="flex gap-2">
-          {(["INR", "USD"] as const).map((c) => (
-            <button
-              key={c}
-              type="button"
-              onClick={() => setCurrency(c)}
-              className={`flex-1 rounded-xl border px-4 py-2.5 text-sm font-semibold transition ${
-                currency === c ? "border-brand bg-brand text-white" : "border-line bg-white text-ink/70 hover:border-brand/40"
-              }`}
-            >
-              {c === "INR" ? `₹ Pay in INR` : `$ Pay in USD`}
-            </button>
-          ))}
-        </div>
       </div>
 
       {dualChoice && (

@@ -4,31 +4,32 @@ import { createContext, useContext, useEffect, useState } from "react";
 
 export type Currency = "INR" | "USD";
 
-const CurrencyContext = createContext<{
-  currency: Currency;
-  setCurrency: (c: Currency) => void;
-}>({ currency: "INR", setCurrency: () => {} });
+const CurrencyContext = createContext<{ currency: Currency }>({ currency: "INR" });
 
-export function CurrencyProvider({ children }: { children: React.ReactNode }) {
-  const [currency, setCurrencyState] = useState<Currency>("INR");
+/**
+ * Currency comes from the visitor's IP (detected on the server):
+ * India -> INR, other countries -> USD. There is no manual switcher.
+ */
+export function CurrencyProvider({
+  children,
+  detected = null,
+}: {
+  children: React.ReactNode;
+  detected?: Currency | null;
+}) {
+  const [currency, setCurrency] = useState<Currency>(detected ?? "INR");
 
   useEffect(() => {
-    const saved = window.localStorage.getItem("currency");
-    if (saved === "USD" || saved === "INR") {
-      setCurrencyState(saved);
+    if (detected) {
+      setCurrency(detected);
       return;
     }
-    // First visit: pick INR for Indian visitors (browser locale), USD otherwise.
+    // IP detection unavailable: fall back to browser locale.
     const lang = navigator.language || "en-IN";
-    setCurrencyState(/^en-IN/i.test(lang) ? "INR" : "USD");
-  }, []);
+    setCurrency(/^(en|hi)-IN/i.test(lang) ? "INR" : "USD");
+  }, [detected]);
 
-  function setCurrency(c: Currency) {
-    setCurrencyState(c);
-    window.localStorage.setItem("currency", c);
-  }
-
-  return <CurrencyContext.Provider value={{ currency, setCurrency }}>{children}</CurrencyContext.Provider>;
+  return <CurrencyContext.Provider value={{ currency }}>{children}</CurrencyContext.Provider>;
 }
 
 export function useCurrency() {

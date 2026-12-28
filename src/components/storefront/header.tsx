@@ -4,7 +4,6 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { Menu, X } from "lucide-react";
-import { useCurrency } from "./currency-provider";
 
 const links = [
   { href: "/", label: "Home" },
@@ -15,7 +14,6 @@ const links = [
 
 export function Header({ brandName, logoUrl = "" }: { brandName: string; logoUrl?: string }) {
   const [open, setOpen] = useState(false);
-  const { currency, setCurrency } = useCurrency();
   const pathname = usePathname();
 
   return (
@@ -45,21 +43,6 @@ export function Header({ brandName, logoUrl = "" }: { brandName: string; logoUrl
         </nav>
 
         <div className="flex items-center gap-2">
-          <div className="flex rounded-full border border-line bg-white p-0.5 text-xs font-semibold" role="group" aria-label="Currency switcher">
-            {(["INR", "USD"] as const).map((c) => (
-              <button
-                key={c}
-                type="button"
-                onClick={() => setCurrency(c)}
-                aria-pressed={currency === c}
-                className={`rounded-full px-3 py-1 transition ${
-                  currency === c ? "bg-ink text-white" : "text-ink/60 hover:text-ink"
-                }`}
-              >
-                {c === "INR" ? "₹ INR" : "$ USD"}
-              </button>
-            ))}
-          </div>
           <button
             type="button"
             className="rounded-full p-2 text-ink md:hidden"
