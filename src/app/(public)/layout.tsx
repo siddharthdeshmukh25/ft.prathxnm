@@ -9,9 +9,9 @@ export default async function PublicLayout({ children }: { children: React.React
   return (
     <CurrencyProvider>
       <div className="flex min-h-screen flex-col">
-        <Header brandName={settings.brandName} />
+        <Header brandName={settings.brandName} logoUrl={settings.logoUrl} />
         <main className="flex-1">{children}</main>
-        <Footer />
+        <Footer settings={settings} />
       </div>
       <CookieBanner />
       <AnalyticsTracker />

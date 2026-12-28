@@ -1,32 +1,26 @@
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { TrafficChart } from "@/components/admin/traffic-chart";
+import Link from "next/link";
+import { AnalyticsCharts } from "@/components/admin/analytics-charts";
+import { getAnalytics, parseRange } from "@/lib/analytics";
 
-const data = [
-  { day: "Dec 22", views: 320 },
-  { day: "Dec 23", views: 410 },
-  { day: "Dec 24", views: 380 },
-  { day: "Dec 25", views: 520 },
-  { day: "Dec 26", views: 610 },
-  { day: "Dec 27", views: 570 },
-  { day: "Dec 28", views: 730 },
-];
+export const dynamic = "force-dynamic";
 
-const countries = [
-  { name: "India", views: "1,240" },
-  { name: "United States", views: "410" },
-  { name: "United Kingdom", views: "160" },
-  { name: "UAE", views: "120" },
-];
+const presets = [
+  { value: "24h", label: "24H" },
+  { value: "7d", label: "7D" },
+  { value: "1m", label: "1M" },
+  { value: "1y", label: "1Y" },
+] as const;
 
-const pages = [
-  { path: "/", views: "980" },
-  { path: "/resources", views: "540" },
-  { path: "/resources/creator-launch-playbook", views: "310" },
-  { path: "/support", views: "95" },
-];
+export default async function AdminAnalyticsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ range?: string; day?: string }>;
+}) {
+  const sp = await searchParams;
+  const range = parseRange(sp.range);
+  const day = sp.day || "";
+  const data = await getAnalytics(range, day);
 
-export default function AdminAnalyticsPage() {
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -34,45 +28,50 @@ export default function AdminAnalyticsPage() {
           <h1 className="text-2xl font-extrabold">Analytics Hub</h1>
           <p className="mt-1 text-sm text-ink/55">Privacy-first traffic metrics. No personal data stored.</p>
         </div>
-        <div className="flex gap-2">
-          {["24h", "7D", "1M", "1Y"].map((p) => (
-            <Badge key={p} className={p === "7D" ? "border-ink bg-ink text-white" : ""}>{p}</Badge>
-          ))}
+
+        <div className="flex flex-wrap items-center gap-2">
+          {presets.map((p) => {
+            const active = range === p.value;
+            return (
+              <Link
+                key={p.value}
+                href={`/admin/analytics?range=${p.value}`}
+                className={`rounded-full border px-4 py-1.5 text-xs font-semibold transition ${
+                  active ? "border-ink bg-ink text-white" : "border-line bg-white text-ink/65 hover:bg-canvas"
+                }`}
+              >
+                {p.label}
+              </Link>
+            );
+          })}
+          <form method="GET" action="/admin/analytics" className="flex items-center gap-2">
+            <input type="hidden" name="range" value="day" />
+            <input
+              type="date"
+              name="day"
+              defaultValue={data.day}
+              className="h-9 rounded-full border border-line bg-white px-3 text-xs outline-none focus:border-brand"
+              aria-label="Pick a single day"
+            />
+            <button
+              type="submit"
+              className={`rounded-full border px-4 py-1.5 text-xs font-semibold transition ${
+                range === "day" ? "border-ink bg-ink text-white" : "border-line bg-white text-ink/65 hover:bg-canvas"
+              }`}
+            >
+              Day
+            </button>
+          </form>
         </div>
       </div>
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-[1.5fr_1fr]">
-        <Card>
-          <CardHeader><CardTitle className="text-base">Traffic (last 7 days)</CardTitle></CardHeader>
-          <CardContent><TrafficChart data={data} height={260} /></CardContent>
-        </Card>
+      {data.isDemo && (
+        <p className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-800">
+          {range === "day" ? "No events recorded for this day. Showing sample data." : "Demo data is shown until traffic events are recorded in MongoDB."}
+        </p>
+      )}
 
-        <Card>
-          <CardHeader><CardTitle className="text-base">Top Countries</CardTitle></CardHeader>
-          <CardContent className="space-y-3">
-            {countries.map((c) => (
-              <div key={c.name} className="flex items-center justify-between text-sm">
-                <span className="text-ink/65">{c.name}</span>
-                <span className="font-semibold">{c.views}</span>
-              </div>
-            ))}
-          </CardContent>
-        </Card>
-      </div>
-
-      <Card className="mt-6">
-        <CardHeader><CardTitle className="text-base">Top Pages</CardTitle></CardHeader>
-        <CardContent className="space-y-3">
-          {pages.map((p) => (
-            <div key={p.path} className="flex items-center justify-between text-sm">
-              <span className="font-mono text-xs text-ink/65">{p.path}</span>
-              <span className="font-semibold">{p.views}</span>
-            </div>
-          ))}
-        </CardContent>
-      </Card>
-
-      <p className="mt-4 text-xs text-ink/45">Calendar single-day picker, device/source breakdowns and live aggregation are planned in Phase 5.</p>
+      <AnalyticsCharts data={data} />
     </div>
   );
 }

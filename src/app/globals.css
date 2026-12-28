@@ -1,19 +1,59 @@
 @import "tailwindcss";
 
+/* Grounded editorial design tokens (blueprint section 03) */
 @theme {
   --color-canvas: #f9f9f7;
+  --color-surface: #ffffff;
   --color-ink: #111827;
   --color-line: #e5e7eb;
   --color-brand: #0f766e;
   --color-brand-dark: #115e59;
-  --font-sans: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
-  --font-display: "Plus Jakarta Sans", "Outfit", "Segoe UI", system-ui, sans-serif;
+  --color-brand-soft: #f0fdfa;
+
+  --font-sans: var(--font-sans-google), "Inter", "DM Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-display: var(--font-display-google), "Plus Jakarta Sans", "Outfit", "Segoe UI", system-ui, sans-serif;
+
   --radius-2xl: 1rem;
   --radius-3xl: 1.5rem;
+
+  --animate-fade-up: fade-up 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-fade-in: fade-in 0.4s ease-out both;
+
+  @keyframes fade-up {
+    from {
+      opacity: 0;
+      transform: translateY(14px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
 }
 
 html {
   scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }
 
 body {
@@ -21,6 +61,7 @@ body {
   color: var(--color-ink);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
 
 h1,
@@ -34,4 +75,30 @@ h4 {
 ::selection {
   background: var(--color-brand);
   color: #fff;
+}
+
+/* Shared admin + storefront helpers */
+.skeleton {
+  background: linear-gradient(90deg, #eef0f2 25%, #f7f8f9 50%, #eef0f2 75%);
+  background-size: 200% 100%;
+  animation: skeleton-shimmer 1.4s infinite linear;
+}
+
+@keyframes skeleton-shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+.prose-policy h1 {
+  font-size: 1.875rem;
+  line-height: 1.2;
+  font-weight: 800;
+  color: var(--color-ink);
+}
+
+.prose-policy h2 {
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: var(--color-ink);
 }

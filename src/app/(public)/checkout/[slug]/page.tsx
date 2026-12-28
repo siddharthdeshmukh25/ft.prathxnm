@@ -1,21 +1,26 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { CheckoutForm } from "@/components/storefront/forms";
-import { getResourceBySlug, getResources } from "@/lib/queries";
+import { getPublicGatewayInfo, getResourceBySlug, getResources } from "@/lib/queries";
 
-type Props = { params: Promise<{ slug: string }> };
+type Props = {
+  params: Promise<{ slug: string }>;
+  searchParams: Promise<{ cancelled?: string }>;
+};
 
-export const metadata: Metadata = { title: "Secure Checkout" };
+export const metadata: Metadata = { title: "Secure Checkout", robots: { index: false, follow: false } };
 
 export async function generateStaticParams() {
   const resources = await getResources();
   return resources.map((r) => ({ slug: r.slug }));
 }
 
-export default async function CheckoutPage({ params }: Props) {
+export default async function CheckoutPage({ params, searchParams }: Props) {
   const { slug } = await params;
+  const { cancelled } = await searchParams;
   const resource = await getResourceBySlug(slug);
   if (!resource) notFound();
+  const gatewayInfo = await getPublicGatewayInfo();
 
   return (
     <section className="mx-auto max-w-5xl px-4 py-14 sm:px-6">
@@ -24,7 +29,13 @@ export default async function CheckoutPage({ params }: Props) {
 
       <div className="mt-8 grid gap-8 md:grid-cols-[1.4fr_1fr]">
         <div className="rounded-3xl border border-line bg-white p-6 sm:p-8">
-          <CheckoutForm resourceSlug={resource.slug} priceINR={resource.priceINR} priceUSD={resource.priceUSD} />
+          <CheckoutForm
+            resourceSlug={resource.slug}
+            priceINR={resource.priceINR}
+            priceUSD={resource.priceUSD}
+            gatewayInfo={gatewayInfo}
+            cancelled={cancelled === "1"}
+          />
         </div>
 
         <aside className="h-fit rounded-3xl border border-line bg-white p-6">
@@ -41,9 +52,11 @@ export default async function CheckoutPage({ params }: Props) {
               <span className="font-semibold">${resource.priceUSD}</span>
             </div>
           </div>
-          <p className="mt-5 text-xs leading-relaxed text-ink/50">
-            Digital product. Non-refundable once emailed, except for duplicate payments or failed delivery.
-          </p>
+          <ul className="mt-5 space-y-2 border-t border-line pt-4 text-xs leading-relaxed text-ink/55">
+            <li>• Delivery by email within seconds of payment.</li>
+            <li>• PDF invoice attached with your order details.</li>
+            <li>• Digital product: non-refundable once emailed, except duplicate payments or failed delivery.</li>
+          </ul>
         </aside>
       </div>
     </section>

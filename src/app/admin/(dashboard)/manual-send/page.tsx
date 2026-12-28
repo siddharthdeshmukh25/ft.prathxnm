@@ -1,45 +1,21 @@
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Input, Label, Textarea } from "@/components/ui/input";
+import { ManualSendForm } from "@/components/admin/manual-send-form";
+import { isDemoMode, listAdminResources } from "@/lib/admin-queries";
 
-export default function ManualSendPage() {
+export const dynamic = "force-dynamic";
+
+export default async function ManualSendPage() {
+  const resources = await listAdminResources();
   return (
-    <div>
-      <h1 className="text-2xl font-extrabold">Manual Send</h1>
-      <p className="mt-1 text-sm text-ink/55">Send any resource directly to a buyer email. Every dispatch is logged.</p>
-
-      <Card className="mt-6 max-w-xl">
-        <CardHeader><CardTitle className="text-base">Dispatch resource</CardTitle></CardHeader>
-        <CardContent className="space-y-4">
-          <div>
-            <Label>Resource</Label>
-            <select className="h-11 w-full rounded-xl border border-line bg-white px-4 text-sm outline-none focus:border-brand">
-              <option>Creator Launch Playbook</option>
-              <option>Notion Content OS Template</option>
-              <option>Reels Hook Vault</option>
-              <option>Freelance Rate Calculator</option>
-            </select>
-          </div>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <Label>Recipient Name</Label>
-              <Input placeholder="Buyer name" />
-            </div>
-            <div>
-              <Label>Recipient Email</Label>
-              <Input type="email" placeholder="buyer@example.com" />
-            </div>
-          </div>
-          <div>
-            <Label>Custom Note (optional)</Label>
-            <Textarea rows={3} placeholder="Add a note to the email" />
-          </div>
-          <label className="flex items-center gap-2 text-sm text-ink/65">
-            <input type="checkbox" defaultChecked /> Attach PDF invoice
-          </label>
-          <Button variant="brand">Send Resource</Button>
-        </CardContent>
-      </Card>
-    </div>
+    <>
+      <ManualSendForm resources={resources.map((r) => ({ id: r.id, title: r.title }))} />
+      {isDemoMode() && (
+        <p className="mt-4 max-w-xl rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-800">
+          Demo mode: MongoDB is not connected. Add <code>MONGODB_URI</code> in <code>.env</code> to use manual send.
+        </p>
+      )}
+      {resources.length === 0 && !isDemoMode() && (
+        <p className="mt-4 max-w-xl text-xs text-ink/50">Add at least one resource first from the Resources page.</p>
+      )}
+    </>
   );
 }

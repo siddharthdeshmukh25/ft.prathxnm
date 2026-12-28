@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useEffect, useState } from "react";
 
-type Currency = "INR" | "USD";
+export type Currency = "INR" | "USD";
 
 const CurrencyContext = createContext<{
   currency: Currency;
@@ -14,7 +14,13 @@ export function CurrencyProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     const saved = window.localStorage.getItem("currency");
-    if (saved === "USD" || saved === "INR") setCurrencyState(saved);
+    if (saved === "USD" || saved === "INR") {
+      setCurrencyState(saved);
+      return;
+    }
+    // First visit: pick INR for Indian visitors (browser locale), USD otherwise.
+    const lang = navigator.language || "en-IN";
+    setCurrencyState(/^en-IN/i.test(lang) ? "INR" : "USD");
   }, []);
 
   function setCurrency(c: Currency) {

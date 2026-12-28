@@ -1,34 +1,82 @@
 import "server-only";
 import nodemailer from "nodemailer";
+import { getEmailRuntimeConfig, type EmailRuntimeConfig } from "./config";
+import { isDbConfigured } from "./db";
+import { EmailLog } from "@/models";
 
-export type MailOptions = { to: string; subject: string; html: string; attachments?: { filename: string; content: Buffer }[] };
+export type MailAttachment = { filename: string; content: Buffer };
+export type MailOptions = {
+  to: string;
+  subject: string;
+  html: string;
+  attachments?: MailAttachment[];
+};
 
-// Uses env SMTP for now. In Phase 4 this reads decrypted config from the email_configs collection.
-export function createTransport() {
-  const host = process.env.SMTP_HOST;
-  const user = process.env.SMTP_USER;
-  const pass = process.env.SMTP_PASS;
-  if (!host || !user || !pass) return null;
+/** Builds a Nodemailer transport from the admin email settings (Gmail App Password or custom SMTP). */
+export async function createTransport(cfg?: EmailRuntimeConfig) {
+  const config = cfg === undefined ? await getEmailRuntimeConfig() : cfg;
+  if (!config) return null;
+
+  if (config.provider === "gmail") {
+    if (!config.gmailUser || !config.gmailAppPass) return null;
+    return nodemailer.createTransport({
+      service: "gmail",
+      auth: { user: config.gmailUser, pass: config.gmailAppPass },
+    });
+  }
+
+  if (!config.smtpHost || !config.smtpUser || !config.smtpPass) return null;
   return nodemailer.createTransport({
-    host,
-    port: Number(process.env.SMTP_PORT || 587),
-    secure: process.env.SMTP_SECURE === "true",
-    auth: { user, pass },
+    host: config.smtpHost,
+    port: config.smtpPort || 587,
+    secure: Boolean(config.smtpSecure),
+    auth: { user: config.smtpUser, pass: config.smtpPass },
   });
 }
 
+function fromHeader(config: EmailRuntimeConfig) {
+  if (!config) return undefined;
+  const email = config.fromEmail || config.gmailUser || config.smtpUser;
+  if (!email) return undefined;
+  return config.fromName ? `${config.fromName} <${email}>` : email;
+}
+
 export async function sendMail(options: MailOptions) {
-  const transport = createTransport();
+  const config = await getEmailRuntimeConfig();
+  const transport = await createTransport(config);
   if (!transport) {
-    return { sent: false, error: "SMTP not configured" };
+    return { sent: false, error: "Email is not configured. Add Gmail App Password or SMTP details in Admin > Email Settings." };
   }
   try {
-    await transport.sendMail({
-      from: process.env.SMTP_FROM || process.env.SMTP_USER,
-      ...options,
-    });
-    return { sent: true };
+    await transport.sendMail({ from: fromHeader(config), ...options });
+    return { sent: true, error: "" };
   } catch (err) {
     return { sent: false, error: err instanceof Error ? err.message : "Send failed" };
   }
+}
+
+/** Sends a mail and logs the result in the EmailLog collection for delivery audit. */
+export async function sendAndLog(
+  options: MailOptions & { kind: "order" | "manual" | "support" | "test"; orderId?: string; resourceTitle?: string }
+) {
+  const { kind, orderId, resourceTitle, ...mail } = options;
+  const result = await sendMail(mail);
+  if (isDbConfigured()) {
+    try {
+      const { connectDb } = await import("./db");
+      await connectDb();
+      await EmailLog.create({
+        to: mail.to,
+        subject: mail.subject,
+        kind,
+        status: result.sent ? "sent" : "failed",
+        error: result.error || "",
+        orderId: orderId || "",
+        resourceTitle: resourceTitle || "",
+      });
+    } catch (err) {
+      console.error("[mailer] could not write EmailLog:", err);
+    }
+  }
+  return result;
 }
