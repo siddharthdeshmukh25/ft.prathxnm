@@ -95,7 +95,7 @@ export function LoginForm() {
         <form onSubmit={submit} className="mt-6 space-y-4">
           <div>
             <Label>Email</Label>
-            <Input name="email" type="email" required placeholder="admin@example.com" autoComplete="username" />
+            <Input name="email" type="email" required placeholder="Your admin email" autoComplete="username" />
           </div>
           <div>
             <Label>Password</Label>
@@ -111,12 +111,6 @@ export function LoginForm() {
             {locked ? `Locked (${formatCountdown(lockedSec)})` : loading ? "Signing in..." : "Sign In"}
           </Button>
         </form>
-        <p className="mt-5 text-xs text-ink/45">
-          5 wrong tries lock login for 10 minutes. Next 5 lock for 20 minutes, then 2 hours.
-        </p>
-        <p className="mt-2 text-xs text-ink/45">
-          Demo mode login: admin@example.com / admin123 (set in .env).
-        </p>
       </div>
     </div>
   );

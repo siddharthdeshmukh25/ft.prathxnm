@@ -13,8 +13,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: { absolute: `${s.brandName} — Digital Resources for Creators` },
     description:
-      (s.heroSubtext || "").replace(/\s*No account, no password, no waiting\.?\s*$/i, "") ||
-      "Pick digital resources, pay once, and get your files plus invoice in your inbox.",
+      s.heroSubtext || "Choose a practical digital resource and get your download and invoice by email.",
     alternates: { canonical: "/" },
     openGraph: {
       title: `${s.brandName} — Digital Resources for Creators`,
@@ -29,17 +28,17 @@ const howItWorksItems = [
   {
     n: "01",
     t: "Choose your resource",
-    d: "Browse the catalog and open the resource you want. Check the preview images and the description.",
+    d: "Explore the collection and choose a guide, template, or tool that fits your next project.",
   },
   {
     n: "02",
     t: "Pay securely",
-    d: "Enter your name, email, gender, phone and pin code. Pay with UPI, card or PayPal. You do not need an account.",
+    d: "Complete checkout with your contact details and pay with UPI, card, or PayPal.",
   },
   {
     n: "03",
     t: "Get it in your inbox",
-    d: "Your file link and a PDF invoice arrive in your email within seconds. Check Spam or Promotions if you do not see it.",
+    d: "Your download link and invoice arrive by email shortly after payment. Check Spam or Promotions if needed.",
   },
 ];
 
@@ -90,15 +89,15 @@ export default async function HomePage() {
                 Handpicked guides, templates, and practical tools designed to save you hours—delivered straight to
                 your email.
               </p>
-              <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
-                <Link href="/resources" className="w-full sm:w-auto">
-                  <Button variant="brand" size="lg" className="w-full sm:w-auto">
+              <div className="mt-8 flex flex-row gap-2 sm:items-center sm:gap-3">
+                <Link href="/resources" className="min-w-0 flex-1 sm:w-auto sm:flex-none">
+                  <Button variant="brand" size="lg" className="h-12 w-full px-3 text-sm sm:h-13 sm:w-auto sm:px-8 sm:text-base">
                     Browse Resources <ArrowRight size={18} />
                   </Button>
                 </Link>
                 <a
                   href="#how-it-works"
-                  className="inline-flex h-12 items-center justify-center gap-2 rounded-full border border-neutral-200 bg-white px-8 text-base font-medium text-ink transition hover:bg-neutral-50"
+                  className="inline-flex h-12 min-w-0 flex-1 items-center justify-center gap-2 rounded-full border border-neutral-200 bg-white px-2 text-sm font-medium text-ink transition hover:bg-neutral-50 sm:w-auto sm:flex-none sm:px-8 sm:text-base"
                 >
                   How It Works
                 </a>
@@ -114,25 +113,26 @@ export default async function HomePage() {
 
       {/* Featured resources */}
       <section className="mx-auto max-w-6xl px-4 sm:px-6">
-        <div className="flex items-end justify-between gap-4">
+        <div className="flex items-end justify-between gap-3">
           <div>
             <p className="text-xs font-semibold uppercase tracking-wider text-neutral-400">Resources</p>
-            <h2 className="mt-2 text-3xl font-extrabold">Made to be used, not just downloaded</h2>
+            <h2 className="mt-2 text-2xl font-extrabold sm:text-3xl">Made for your next big idea</h2>
           </div>
-          <Link href="/resources" className="hidden shrink-0 text-sm font-semibold text-brand hover:underline sm:block">
-            View all →
-          </Link>
-        </div>
-        <div className="mt-8 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4 lg:gap-5">
-          {resources.slice(0, 4).map((r) => (
-            <ResourceCard key={r.id} resource={r} />
-          ))}
-        </div>
-        <div className="mt-6 sm:hidden">
-          <Link href="/resources" className="text-sm font-semibold text-brand hover:underline">
+          <Link href="/resources" className="shrink-0 pb-1 text-xs font-semibold text-brand hover:underline sm:text-sm">
             View all resources →
           </Link>
         </div>
+        {resources.length > 0 ? (
+          <div className="mt-8 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4 lg:gap-5">
+            {resources.slice(0, 4).map((r) => (
+              <ResourceCard key={r.id} resource={r} />
+            ))}
+          </div>
+        ) : (
+          <p className="mt-8 text-center text-sm leading-relaxed text-neutral-500">
+            New resources are in the works. Check back soon.
+          </p>
+        )}
       </section>
 
       {/* About the Creator */}
@@ -184,7 +184,7 @@ export default async function HomePage() {
       <section id="how-it-works" className="mx-auto mt-24 max-w-6xl px-4 sm:px-6">
         <p className="text-xs font-semibold uppercase tracking-wider text-neutral-400">How it works</p>
         <h2 className="mt-2 max-w-xl text-3xl font-extrabold">
-          No login to buy. Just a few details and a secure payment.
+          Useful resources, easy checkout, straight to your inbox.
         </h2>
 
         <div className="mt-10 max-w-3xl">
@@ -205,12 +205,10 @@ export default async function HomePage() {
         </div>
 
         <div className="mt-10 max-w-3xl space-y-3 rounded-2xl border border-neutral-200 bg-white p-6 sm:p-8">
-          <h3 className="text-lg font-bold sm:text-xl">No account, no password</h3>
+          <h3 className="text-lg font-bold sm:text-xl">Need a hand with your order?</h3>
           <p className="text-sm leading-relaxed text-neutral-700 sm:text-[15px]">
-            To get a resource we only use your details for two things: sending you the file, and making your
-            invoice. We never sell or use your data for anything else, and our policies say exactly how we
-            handle it. If your resource does not arrive, just open support and raise a ticket with your Order
-            ID. We will fix it, usually the same day.
+            If your download or invoice does not arrive, contact support with your order details. We will help
+            you get everything sorted as quickly as possible.
           </p>
         </div>
       </section>
@@ -238,13 +236,14 @@ type ResourceView = Awaited<ReturnType<typeof getResources>>[0];
 function SpotlightCard({ resource, currency }: { resource: ResourceView | null; currency: "INR" | "USD" | null }) {
   if (!resource) {
     return (
-      <div className="rounded-3xl border border-dashed border-neutral-200 bg-white/60 p-6">
+      <div className="px-2 py-6 sm:px-4">
         <p className="text-xs font-semibold uppercase tracking-wider text-neutral-400">Featured resource</p>
+        <h3 className="mt-3 font-display text-2xl font-bold leading-tight text-neutral-800">A fresh drop is on the way.</h3>
         <p className="mt-2 text-sm leading-relaxed text-neutral-500">
-          Nothing featured yet. Add a resource and it will appear here.
+          We’re putting together practical resources for your next project.
         </p>
-        <Link href="/resources" className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-brand">
-          Browse the catalog <ArrowRight size={15} />
+        <Link href="/resources" className="mt-5 inline-flex items-center gap-1 text-sm font-semibold text-brand">
+          Visit the catalog <ArrowRight size={15} />
         </Link>
       </div>
     );

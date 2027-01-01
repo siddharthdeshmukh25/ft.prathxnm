@@ -56,6 +56,7 @@ export function Header({ brandName, logoUrl = "" }: { brandName: string; logoUrl
               <Link
                 key={l.href}
                 href={l.href}
+                prefetch={true}
                 aria-current={active ? "page" : undefined}
                 className={`rounded-full px-4 py-2 text-sm font-medium transition ${
                   active ? "bg-neutral-100 text-neutral-900" : "text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900"
@@ -96,6 +97,7 @@ export function Header({ brandName, logoUrl = "" }: { brandName: string; logoUrl
                 <Link
                   key={l.href}
                   href={l.href}
+                  prefetch={true}
                   onClick={() => setOpen(false)}
                   aria-current={active ? "page" : undefined}
                   className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition ${
@@ -109,6 +111,7 @@ export function Header({ brandName, logoUrl = "" }: { brandName: string; logoUrl
             })}
             <Link
               href="/resources"
+              prefetch={true}
               onClick={() => setOpen(false)}
               className="mt-3 inline-flex items-center justify-center gap-1.5 rounded-full bg-ink px-4 py-2.5 text-sm font-semibold text-white"
             >

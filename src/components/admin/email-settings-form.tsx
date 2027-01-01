@@ -77,26 +77,17 @@ export function EmailSettingsForm({ initial }: { initial: Initial }) {
   return (
     <div>
       <h1 className="text-2xl font-extrabold">Email / SMTP Settings</h1>
-      <p className="mt-1 text-sm text-ink/55">Choose Gmail App Password mode or Custom SMTP mode.</p>
+      <p className="mt-1 text-sm text-slate-700">Choose how your store sends order and support emails.</p>
 
+      <div className="mt-6 w-full max-w-4xl">
       <form onSubmit={save}>
-        <Card className="mt-6 max-w-xl">
-          <CardHeader><CardTitle className="text-base">Active Provider</CardTitle></CardHeader>
-          <CardContent>
-            <select
-              value={form.provider}
-              onChange={(e) => setForm((f) => ({ ...f, provider: e.target.value as "gmail" | "smtp" }))}
-              className="h-11 w-full rounded-xl border border-line bg-white px-4 text-sm outline-none focus:border-brand"
-            >
-              <option value="gmail">Gmail App Password</option>
-              <option value="smtp">Custom SMTP</option>
-            </select>
-          </CardContent>
-        </Card>
+        <div className="inline-flex rounded-xl border border-slate-300 bg-slate-100 p-1" role="tablist" aria-label="Email provider">
+          <button type="button" role="tab" aria-selected={form.provider === "gmail"} onClick={() => setForm((f) => ({ ...f, provider: "gmail" }))} className={`min-h-10 rounded-lg px-4 text-sm font-semibold transition ${form.provider === "gmail" ? "bg-slate-950 text-white shadow-sm" : "text-slate-700 hover:bg-white"}`}>Gmail</button>
+          <button type="button" role="tab" aria-selected={form.provider === "smtp"} onClick={() => setForm((f) => ({ ...f, provider: "smtp" }))} className={`min-h-10 rounded-lg px-4 text-sm font-semibold transition ${form.provider === "smtp" ? "bg-slate-950 text-white shadow-sm" : "text-slate-700 hover:bg-white"}`}>Custom SMTP</button>
+        </div>
 
-        <div className="mt-6 grid gap-6 xl:grid-cols-2">
-          <Card className={form.provider === "gmail" ? "ring-1 ring-brand/30" : ""}>
-            <CardHeader><CardTitle className="text-base">Gmail App Password Mode</CardTitle></CardHeader>
+        {form.provider === "gmail" ? <Card className="mt-4 border-slate-300 shadow-sm">
+            <CardHeader><CardTitle className="text-base">Gmail App Password</CardTitle><p className="text-sm text-slate-600">Send messages through your Gmail account.</p></CardHeader>
             <CardContent className="space-y-4">
               <div>
                 <Label>Gmail Address</Label>
@@ -121,10 +112,8 @@ export function EmailSettingsForm({ initial }: { initial: Initial }) {
                 />
               </div>
             </CardContent>
-          </Card>
-
-          <Card className={form.provider === "smtp" ? "ring-1 ring-brand/30" : ""}>
-            <CardHeader><CardTitle className="text-base">Custom SMTP Mode</CardTitle></CardHeader>
+          </Card> : <Card className="mt-4 border-slate-300 shadow-sm">
+            <CardHeader><CardTitle className="text-base">Custom SMTP</CardTitle><p className="text-sm text-slate-600">Connect your email provider using its SMTP details.</p></CardHeader>
             <CardContent className="grid gap-4 sm:grid-cols-2">
               <div className="sm:col-span-2">
                 <Label>SMTP Host</Label>
@@ -173,19 +162,18 @@ export function EmailSettingsForm({ initial }: { initial: Initial }) {
                 <Input type="email" value={form.fromEmail} onChange={(e) => setForm((f) => ({ ...f, fromEmail: e.target.value }))} />
               </div>
             </CardContent>
-          </Card>
-        </div>
+          </Card>}
 
         {notice && <p className="mt-4 rounded-xl border border-brand/20 bg-brand/5 px-4 py-3 text-xs text-brand-dark">{notice}</p>}
         {error && <p className="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-700">{error}</p>}
 
-        <Button type="submit" variant="brand" className="mt-6" disabled={saving}>
+        <Button type="submit" variant="brand" className="mt-4" disabled={saving}>
           {saving ? "Saving..." : "Save Email Settings"}
         </Button>
       </form>
 
-      <Card className="mt-6 max-w-xl">
-        <CardHeader><CardTitle className="text-base">Send Test Email</CardTitle></CardHeader>
+      <Card className="mt-5 border-slate-300 shadow-sm">
+        <CardHeader><CardTitle className="text-base">Send a test email</CardTitle><p className="text-sm text-slate-600">Confirm your active provider can deliver messages.</p></CardHeader>
         <CardContent>
           <div className="flex flex-wrap gap-2">
             <Input
@@ -202,6 +190,7 @@ export function EmailSettingsForm({ initial }: { initial: Initial }) {
           {testMsg && <p className="mt-2 text-xs text-ink/65">{testMsg}</p>}
         </CardContent>
       </Card>
+      </div>
     </div>
   );
 }

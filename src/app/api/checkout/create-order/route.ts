@@ -7,6 +7,7 @@ import { getGatewayRuntime } from "@/lib/config";
 import { createRazorpayOrder, createPayPalOrder } from "@/lib/payments";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import { isSameOrigin, sanitize } from "@/lib/security";
+import { hasCheckoutAccess } from "@/lib/checkout-access";
 
 type GatewayChoice = "razorpay" | "paypal";
 
@@ -48,12 +49,16 @@ export async function POST(req: Request) {
 
   const raw = await req.json().catch(() => null);
   const parsed = checkoutSchema
+    .omit({ resourceId: true })
     .extend({ resourceSlug: checkoutSchema.shape.resourceId })
     .safeParse(raw ? sanitize(raw) : null);
   if (!parsed.success) return NextResponse.json({ error: "Please check all checkout fields." }, { status: 400 });
 
   const { resourceSlug, honeypot, ...data } = parsed.data;
   void honeypot;
+  if (!(await hasCheckoutAccess(req, resourceSlug))) {
+    return NextResponse.json({ error: "Please open checkout from the resource page on this browser." }, { status: 403 });
+  }
 
   const resource = await getResourceBySlug(resourceSlug);
   if (!resource) return NextResponse.json({ error: "Resource not found." }, { status: 404 });
@@ -62,7 +67,13 @@ export async function POST(req: Request) {
   const runtime = await getGatewayRuntime();
   const amount = data.currency === "INR" ? resource.priceINR : resource.priceUSD;
   const chosen = pickGateway(data.currency, data.gateway, runtime);
-  const gateway: GatewayChoice = chosen || (data.currency === "INR" ? "razorpay" : "paypal");
+  if (!chosen) {
+    return NextResponse.json(
+      { error: "Payments are unavailable right now. Please try again later." },
+      { status: 503 }
+    );
+  }
+  const gateway: GatewayChoice = chosen;
   const orderId = `ORD-${new Date().toISOString().slice(0, 10).replace(/-/g, "")}-${Math.floor(1000 + Math.random() * 9000)}`;
 
   if (isDbConfigured()) {
@@ -84,18 +95,6 @@ export async function POST(req: Request) {
       amount,
       paymentStatus: "pending",
       deliveryStatus: "pending",
-    });
-  }
-
-  // No enabled gateway (or demo mode): create the order locally without charging.
-  if (!chosen) {
-    return NextResponse.json({
-      ok: true,
-      orderId,
-      gateway,
-      amount,
-      currency: data.currency,
-      demo: true,
     });
   }
 

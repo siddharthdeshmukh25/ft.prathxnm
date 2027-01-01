@@ -19,6 +19,8 @@ type SettingsForm = {
   aboutContent: string;
   aboutImageUrl: string;
   supportEmail: string;
+  turnstileSiteKey: string;
+  turnstileSecretMasked?: boolean;
   phone: string;
   address: string;
   socials: {
@@ -44,6 +46,7 @@ export function ProfileForm({ initial }: { initial: SettingsForm }) {
       telegram: initial.socials?.telegram || "",
     },
   });
+  const [turnstileSecret, setTurnstileSecret] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -70,7 +73,7 @@ export function ProfileForm({ initial }: { initial: SettingsForm }) {
     const res = await fetch("/api/admin/profile", {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(form),
+      body: JSON.stringify({ ...form, turnstileSecret: turnstileSecret || undefined }),
     });
     const data = await res.json().catch(() => ({}));
     setSaving(false);
@@ -78,6 +81,7 @@ export function ProfileForm({ initial }: { initial: SettingsForm }) {
       setError(data.error || "Could not save the profile.");
       return;
     }
+    setTurnstileSecret("");
     setNotice("Profile saved.");
     router.refresh();
   }
@@ -131,6 +135,38 @@ export function ProfileForm({ initial }: { initial: SettingsForm }) {
               <div><Label>LinkedIn</Label><Input type="url" value={form.socials.linkedin} onChange={(e) => setSocial("linkedin", e.target.value)} placeholder="Blank = hidden" /></div>
               <div><Label>GitHub</Label><Input type="url" value={form.socials.github} onChange={(e) => setSocial("github", e.target.value)} placeholder="Blank = hidden" /></div>
               <div><Label>Telegram</Label><Input type="url" value={form.socials.telegram} onChange={(e) => setSocial("telegram", e.target.value)} placeholder="Blank = hidden" /></div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader><CardTitle className="text-base">Bot Protection (Cloudflare Turnstile)</CardTitle></CardHeader>
+            <CardContent className="space-y-4">
+              <p className="text-xs leading-relaxed text-ink/55">
+                Add these keys to protect the contact, support and newsletter forms. Leave both blank to turn bot
+                protection off. Nothing here needs a server restart.
+              </p>
+              <div>
+                <Label>Site Key</Label>
+                <Input
+                  value={form.turnstileSiteKey}
+                  onChange={(e) => set("turnstileSiteKey", e.target.value)}
+                  placeholder="0x4AAAAAAA..."
+                />
+              </div>
+              <div>
+                <Label>
+                  Secret Key{" "}
+                  {form.turnstileSecretMasked && <span className="font-normal text-brand">(saved — leave blank to keep)</span>}
+                </Label>
+                <Input
+                  type="password"
+                  value={turnstileSecret}
+                  onChange={(e) => setTurnstileSecret(e.target.value)}
+                  placeholder="••••••••"
+                  autoComplete="new-password"
+                />
+                <p className="mt-1 text-xs text-ink/45">Saved encrypted in MongoDB.</p>
+              </div>
             </CardContent>
           </Card>
         </div>

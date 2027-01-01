@@ -50,7 +50,7 @@ export function ResourceCard({ resource }: Props) {
         <h3 className="line-clamp-2 font-display text-sm font-bold leading-snug tracking-tight sm:text-base">
           {resource.title}
         </h3>
-        <p className="mt-1.5 hidden line-clamp-2 flex-1 text-sm leading-relaxed text-ink/55 sm:block">
+        <p className="mt-1.5 line-clamp-2 flex-1 text-xs leading-relaxed text-ink/55 sm:text-sm">
           {resource.description}
         </p>
         <div className="mt-auto flex items-center justify-between gap-2 pt-3 sm:pt-4">

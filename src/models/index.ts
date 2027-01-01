@@ -25,6 +25,8 @@ const SiteSettingsSchema = new Schema(
     aboutContent: String,
     aboutImageUrl: { type: String, default: "" },
     supportEmail: { type: String, default: "" },
+    turnstileSiteKey: { type: String, default: "" },
+    turnstileSecretEnc: { type: String, default: "" },
     phone: { type: String, default: "" },
     address: { type: String, default: "" },
     socials: {
@@ -43,7 +45,7 @@ const GatewayConfigSchema = new Schema(
   {
     razorpay: {
       enabled: { type: Boolean, default: false },
-      mode: { type: String, enum: ["test", "live"], default: "test" },
+      mode: { type: String, enum: ["test", "live"], default: "live" },
       keyId: { type: String, default: "" },
       keySecretEnc: { type: String, default: "" },
       webhookSecretEnc: { type: String, default: "" },
@@ -51,7 +53,7 @@ const GatewayConfigSchema = new Schema(
     },
     paypal: {
       enabled: { type: Boolean, default: false },
-      mode: { type: String, enum: ["sandbox", "live"], default: "sandbox" },
+      mode: { type: String, enum: ["sandbox", "live"], default: "live" },
       clientId: { type: String, default: "" },
       clientSecretEnc: { type: String, default: "" },
       webhookId: { type: String, default: "" },
@@ -157,6 +159,7 @@ const SubscriberSchema = new Schema(
   {
     email: { type: String, required: true, unique: true, index: true },
     sourcePage: { type: String, default: "/" },
+    ipHash: { type: String, default: "", index: true },
     subscribedAt: { type: Date, default: Date.now },
   },
   { timestamps: true }

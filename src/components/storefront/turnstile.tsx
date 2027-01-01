@@ -1,6 +1,13 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { createContext, useContext, useEffect, useRef } from "react";
+
+const TurnstileKeyContext = createContext<string>("");
+
+/** Gives the admin-configured Turnstile site key to every form on the site. */
+export function TurnstileProvider({ siteKey, children }: { siteKey: string; children: React.ReactNode }) {
+  return <TurnstileKeyContext.Provider value={siteKey}>{children}</TurnstileKeyContext.Provider>;
+}
 
 declare global {
   interface Window {
@@ -14,9 +21,10 @@ declare global {
   }
 }
 
-/** Cloudflare Turnstile widget. Renders nothing when NEXT_PUBLIC_TURNSTILE_SITE_KEY is not set. */
+/** Cloudflare Turnstile widget. Renders nothing when no site key is saved in the admin panel. */
 export function Turnstile({ onToken }: { onToken: (token: string) => void }) {
-  const siteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
+  const configured = useContext(TurnstileKeyContext);
+  const siteKey = configured || process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || "";
   const containerRef = useRef<HTMLDivElement>(null);
   const callbackRef = useRef(onToken);
   callbackRef.current = onToken;

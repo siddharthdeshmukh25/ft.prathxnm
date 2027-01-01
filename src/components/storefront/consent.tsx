@@ -34,18 +34,18 @@ export function CookieBanner() {
           Cookie Policy
         </Link>
       </p>
-      <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+      <div className="mt-3 flex flex-row gap-2">
         <button
           type="button"
           onClick={() => choose("essential")}
-          className="inline-flex h-9 flex-1 items-center justify-center rounded-full border border-neutral-200 px-4 text-xs font-semibold text-neutral-700 transition hover:bg-neutral-50"
+          className="inline-flex h-11 min-w-0 flex-1 items-center justify-center rounded-full border border-neutral-200 px-2 text-sm font-semibold text-neutral-700 transition hover:bg-neutral-50"
         >
           Essential Only
         </button>
         <button
           type="button"
           onClick={() => choose("accepted")}
-          className="inline-flex h-9 flex-1 items-center justify-center rounded-full bg-neutral-900 px-4 text-xs font-semibold text-white transition hover:bg-neutral-800"
+          className="inline-flex h-11 min-w-0 flex-1 items-center justify-center rounded-full bg-neutral-900 px-2 text-sm font-semibold text-white transition hover:bg-neutral-800"
         >
           Accept Analytics
         </button>

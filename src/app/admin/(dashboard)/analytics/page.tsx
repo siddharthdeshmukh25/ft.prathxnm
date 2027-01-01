@@ -36,7 +36,7 @@ export default async function AdminAnalyticsPage({
               <Link
                 key={p.value}
                 href={`/admin/analytics?range=${p.value}`}
-                className={`rounded-full border px-4 py-1.5 text-xs font-semibold transition ${
+                className={`rounded-lg border px-3.5 py-2 text-xs font-medium transition ${
                   active ? "border-ink bg-ink text-white" : "border-line bg-white text-ink/65 hover:bg-canvas"
                 }`}
               >
@@ -50,12 +50,12 @@ export default async function AdminAnalyticsPage({
               type="date"
               name="day"
               defaultValue={data.day}
-              className="h-9 rounded-full border border-line bg-white px-3 text-xs outline-none focus:border-brand"
+              className="h-9 rounded-lg border border-zinc-300 bg-white px-3 text-xs text-zinc-900 outline-none focus:border-zinc-900 focus:ring-1 focus:ring-zinc-900"
               aria-label="Pick a single day"
             />
             <button
               type="submit"
-              className={`rounded-full border px-4 py-1.5 text-xs font-semibold transition ${
+              className={`h-9 rounded-lg border px-3.5 text-xs font-medium transition ${
                 range === "day" ? "border-ink bg-ink text-white" : "border-line bg-white text-ink/65 hover:bg-canvas"
               }`}
             >

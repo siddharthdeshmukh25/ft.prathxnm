@@ -1,7 +1,8 @@
 import "server-only";
+import { unstable_cache } from "next/cache";
 import { connectDb, isDbConfigured } from "./db";
 import { Resource, SiteSettings, GatewayConfig } from "@/models";
-import { demoResources, demoSiteSettings } from "./demo-data";
+import { fallbackResources, demoSiteSettings } from "./demo-data";
 
 export type ResourceView = {
   id: string;
@@ -44,40 +45,49 @@ function toView(r: {
   };
 }
 
-export async function getResources(): Promise<ResourceView[]> {
+async function readResources(): Promise<ResourceView[]> {
   if (isDbConfigured()) {
     try {
       await connectDb();
-      const docs = await Resource.find({ isActive: true }).sort({ createdAt: -1 }).lean();
+      const docs = await Resource.find({ isActive: true }).select("_id title slug description images priceINR priceUSD category salesCount").sort({ createdAt: -1 }).lean();
       if (docs.length > 0) return docs.map((d) => toView(d as never));
     } catch (err) {
-      console.error("[queries] getResources fell back to demo data:", err);
+      console.error("[queries] getResources could not read the database:", err);
     }
   }
-  return demoResources.filter((r) => r.isActive).map(toView);
+  return fallbackResources.filter((r) => r.isActive).map(toView);
 }
 
-export async function getResourceBySlug(slug: string): Promise<ResourceView | null> {
+export const getResources = unstable_cache(readResources, ["public-resources-v1"], { revalidate: 60, tags: ["resources"] });
+
+async function readResourceBySlug(slug: string): Promise<ResourceView | null> {
   if (isDbConfigured()) {
     try {
       await connectDb();
-      const doc = await Resource.findOne({ slug, isActive: true }).lean();
+      const doc = await Resource.findOne({ slug, isActive: true }).select("_id title slug description images priceINR priceUSD category salesCount").lean();
       if (doc) return toView(doc as never);
     } catch (err) {
-      console.error("[queries] getResourceBySlug fell back to demo data:", err);
+      console.error("[queries] getResourceBySlug could not read the database:", err);
     }
   }
-  const found = demoResources.find((r) => r.slug === slug && r.isActive);
+  const found = fallbackResources.find((r) => r.slug === slug && r.isActive);
   return found ? toView(found) : null;
 }
 
-export async function getSiteSettings(): Promise<SiteSettingsView> {
+const cachedResourceBySlug = unstable_cache(readResourceBySlug, ["public-resource-by-slug-v1"], { revalidate: 60, tags: ["resources"] });
+export function getResourceBySlug(slug: string) { return cachedResourceBySlug(slug); }
+
+async function readSiteSettings(): Promise<SiteSettingsView> {
   if (isDbConfigured()) {
     try {
       await connectDb();
-      const doc = await SiteSettings.findOne().sort({ updatedAt: -1 }).lean();
+      const doc = await SiteSettings.findOne().select("brandName tagline logoUrl faviconUrl ogImageUrl heroHeadline heroSubtext aboutTitle aboutContent aboutImageUrl supportEmail phone address socials turnstileSiteKey").sort({ updatedAt: -1 }).lean();
       if (doc) {
-        const d = doc as unknown as Partial<SiteSettingsView>;
+        // Never send the encrypted Turnstile secret to any component.
+        const { turnstileSecretEnc: _secret, ...d } = doc as unknown as Partial<SiteSettingsView> & {
+          turnstileSecretEnc?: string;
+        };
+        void _secret;
         return {
           ...demoSiteSettings,
           ...d,
@@ -91,6 +101,8 @@ export async function getSiteSettings(): Promise<SiteSettingsView> {
   return demoSiteSettings;
 }
 
+export const getSiteSettings = unstable_cache(readSiteSettings, ["public-site-settings-v1"], { revalidate: 60, tags: ["site-settings"] });
+
 export type PublicGatewayInfo = {
   razorpayEnabled: boolean;
   paypalEnabled: boolean;
@@ -100,7 +112,7 @@ export type PublicGatewayInfo = {
   demo: boolean;
 };
 
-export async function getPublicGatewayInfo(): Promise<PublicGatewayInfo> {
+async function readPublicGatewayInfo(): Promise<PublicGatewayInfo> {
   const fallback: PublicGatewayInfo = {
     razorpayEnabled: false,
     paypalEnabled: false,
@@ -112,7 +124,7 @@ export async function getPublicGatewayInfo(): Promise<PublicGatewayInfo> {
   if (!isDbConfigured()) return fallback;
   try {
     await connectDb();
-    const doc = await GatewayConfig.findOne().sort({ updatedAt: -1 }).lean();
+    const doc = await GatewayConfig.findOne().select("razorpay.enabled razorpay.keyId razorpay.allowInternational paypal.enabled routingMode").sort({ updatedAt: -1 }).lean();
     if (!doc) return fallback;
     const cfg = doc as unknown as {
       razorpay?: { enabled?: boolean; keyId?: string; allowInternational?: boolean };
@@ -134,3 +146,5 @@ export async function getPublicGatewayInfo(): Promise<PublicGatewayInfo> {
     return fallback;
   }
 }
+
+export const getPublicGatewayInfo = unstable_cache(readPublicGatewayInfo, ["public-gateway-info-v1"], { revalidate: 60, tags: ["gateway-settings"] });

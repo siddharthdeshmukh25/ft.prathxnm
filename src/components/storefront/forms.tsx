@@ -266,7 +266,7 @@ export function CheckoutForm({
   const dualChoice = currency === "USD" && gatewayInfo.routingMode === "dual" && rzpOk && pplOk;
   const selectedGateway: "razorpay" | "paypal" | undefined =
     currency === "INR" ? (rzpOk ? "razorpay" : undefined) : dualChoice ? gatewayChoice : rzpOk && gatewayInfo.routingMode === "razorpay_all" ? "razorpay" : pplOk ? "paypal" : rzpOk ? "razorpay" : undefined;
-  const demoMode = !selectedGateway;
+  const gatewayUnavailable = !selectedGateway;
 
   useEffect(() => {
     if (cancelled) setErr("Payment was cancelled. You can try again when ready.");
@@ -274,10 +274,19 @@ export function CheckoutForm({
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (gatewayUnavailable) {
+      setErr("Payments are unavailable right now. Please try again later.");
+      return;
+    }
     setStatus("sending");
     setErr("");
     const formEl = e.currentTarget;
     const form = new FormData(formEl);
+    try {
+      sessionStorage.setItem("checkout_email", String(form.get("email") || "").trim());
+    } catch {
+      // Checkout still works if the browser blocks session storage.
+    }
     const body = { ...Object.fromEntries(form.entries()), resourceSlug, currency, gateway: selectedGateway };
     const res = await fetch("/api/checkout/create-order", {
       method: "POST",
@@ -288,11 +297,6 @@ export function CheckoutForm({
     if (!res.ok) {
       setStatus("error");
       setErr(data.error || "Could not start checkout.");
-      return;
-    }
-
-    if (data.demo) {
-      router.push(`/order-success?orderId=${data.orderId}&status=demo&gateway=${data.gateway}`);
       return;
     }
 
@@ -346,13 +350,14 @@ export function CheckoutForm({
       return;
     }
 
-    router.push(`/order-success?orderId=${data.orderId}&status=demo&gateway=${data.gateway}`);
+    setStatus("error");
+    setErr("Could not start payment. Please try again.");
   }
 
   return (
     <form onSubmit={submit} className="space-y-5">
       <div className="rounded-2xl border border-brand/20 bg-brand/5 p-4 text-sm text-brand-dark">
-        No account needed — your resource and invoice will be sent directly to this email right after payment.
+        Your download link and invoice will be sent to this email after payment.
       </div>
 
       {dualChoice && (
@@ -397,6 +402,9 @@ export function CheckoutForm({
         <div>
           <Label htmlFor="co-email">Email Address</Label>
           <Input id="co-email" name="email" type="email" required placeholder="you@email.com" autoComplete="email" />
+          <p className="mt-1.5 text-xs leading-relaxed text-ink/55">
+            Double-check this address. Your download link and invoice will be sent here.
+          </p>
         </div>
       </div>
 
@@ -410,8 +418,8 @@ export function CheckoutForm({
           </select>
         </div>
         <div>
-          <Label htmlFor="co-phone">Phone Number</Label>
-          <Input id="co-phone" name="phone" required placeholder="+91 98765 43210" autoComplete="tel" />
+          <Label htmlFor="co-phone">Phone Number <span className="font-normal text-ink/45">(optional)</span></Label>
+          <Input id="co-phone" name="phone" placeholder="+91 98765 43210" autoComplete="tel" />
         </div>
         <div>
           <Label htmlFor="co-pin">Pin Code</Label>
@@ -419,10 +427,12 @@ export function CheckoutForm({
         </div>
       </div>
 
-      <Button type="submit" variant="brand" size="lg" className="w-full" disabled={status === "sending"}>
+      <Button type="submit" variant="brand" size="lg" className="w-full" disabled={status === "sending" || gatewayUnavailable}>
         {status === "sending"
           ? "Starting secure payment..."
-          : `Pay ${currency === "INR" ? "₹" : "$"}${price} securely`}
+          : gatewayUnavailable
+            ? "Payments unavailable right now"
+            : `Pay ${currency === "INR" ? "₹" : "$"}${price} securely`}
       </Button>
 
       {err && (
@@ -432,11 +442,9 @@ export function CheckoutForm({
       )}
 
       <p className="text-center text-xs text-ink/45">
-        {demoMode
-          ? "Payment gateways are not enabled yet. In demo mode your order is created without a real charge."
-          : selectedGateway === "razorpay"
-            ? "Secure payment by Razorpay. UPI, cards and net banking supported."
-            : "You will be redirected to PayPal to complete your payment securely."}
+        {!gatewayUnavailable && (selectedGateway === "razorpay"
+          ? "Secure payment by Razorpay. UPI, cards and net banking supported."
+          : "You will be redirected to PayPal to complete your payment securely.")}
       </p>
     </form>
   );

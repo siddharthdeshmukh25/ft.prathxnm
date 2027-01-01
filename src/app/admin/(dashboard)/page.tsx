@@ -3,10 +3,16 @@ import { Badge } from "@/components/ui/badge";
 import { TrafficChart } from "@/components/admin/traffic-chart";
 import { getDashboardStats, isDemoMode } from "@/lib/admin-queries";
 import { formatPrice } from "@/lib/utils";
+import { Suspense } from "react";
+import AdminLoading from "./loading";
 
 export const dynamic = "force-dynamic";
 
-export default async function AdminOverviewPage() {
+export default function AdminOverviewPage() {
+  return <Suspense fallback={<AdminLoading />}><OverviewContent /></Suspense>;
+}
+
+async function OverviewContent() {
   const [stats, demo] = await Promise.all([getDashboardStats(), Promise.resolve(isDemoMode())]);
 
   const cards = [

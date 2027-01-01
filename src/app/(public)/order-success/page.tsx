@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import { CheckCircle2, Clock, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { EmailInboxButton } from "@/components/storefront/email-inbox-button";
 import { getPublicOrder } from "@/lib/order-queries";
 import { formatPrice } from "@/lib/utils";
 
@@ -15,7 +17,7 @@ export default async function OrderSuccessPage({
   const { orderId = "", gateway = "", status = "", paymentId = "" } = await searchParams;
   const order = orderId ? await getPublicOrder(orderId) : null;
   const failed = status === "failed";
-  const demo = status === "demo" || (!order && !failed);
+  if (!order && !failed) notFound();
   const effectiveGateway = order?.gateway || gateway;
   const effectivePaymentId = order?.paymentId || paymentId;
 
@@ -75,20 +77,7 @@ export default async function OrderSuccessPage({
               </div>
             </>
           )}
-          {demo && (
-            <div className="flex justify-between gap-4">
-              <span className="text-ink/55">Mode</span>
-              <span className="font-semibold text-amber-700">Demo order (no charge)</span>
-            </div>
-          )}
         </div>
-
-        {demo && (
-          <div className="mt-4 rounded-2xl border border-line bg-canvas p-4 text-left text-xs leading-relaxed text-ink/60">
-            Payment gateways are not enabled yet, so this order was created without a real charge and no email was
-            sent. Add Razorpay / PayPal keys and email settings in the Admin Panel to go live.
-          </div>
-        )}
 
         {!failed && (
           <div className="mt-6 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-left text-sm text-amber-900">
@@ -98,6 +87,7 @@ export default async function OrderSuccessPage({
         )}
 
         <div className="mt-7 flex flex-wrap justify-center gap-3">
+          {order?.paymentStatus === "paid" && <EmailInboxButton />}
           <Link href={`/support?orderId=${encodeURIComponent(orderId)}`}>
             <Button variant="brand">Raise Support Ticket</Button>
           </Link>

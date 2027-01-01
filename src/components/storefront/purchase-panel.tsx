@@ -39,7 +39,7 @@ export function PurchasePanel({
           <ShieldCheck size={16} className="text-brand" /> PDF invoice included
         </li>
         <li className="flex items-center gap-2">
-          <ShieldCheck size={16} className="text-brand" /> No account or password needed
+          <ShieldCheck size={16} className="text-brand" /> Secure checkout · Instant email delivery
         </li>
       </ul>
 

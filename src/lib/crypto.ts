@@ -1,12 +1,21 @@
 import "server-only";
 import crypto from "crypto";
 
+/**
+ * AES key. ENCRYPTION_KEY wins. When it is missing we derive a stable 32-byte key
+ * from JWT_SECRET, so the app needs only MongoDB + admin + JWT in .env.
+ * Set ENCRYPTION_KEY in production if you ever rotate JWT_SECRET.
+ */
 function getKey() {
   const hex = process.env.ENCRYPTION_KEY;
-  if (!hex) throw new Error("ENCRYPTION_KEY is not set");
-  const key = Buffer.from(hex, "hex");
-  if (key.length !== 32) throw new Error("ENCRYPTION_KEY must be 32 bytes in hex");
-  return key;
+  if (hex) {
+    const key = Buffer.from(hex, "hex");
+    if (key.length !== 32) throw new Error("ENCRYPTION_KEY must be 32 bytes in hex");
+    return key;
+  }
+  const fallback = process.env.JWT_SECRET;
+  if (!fallback) throw new Error("Set JWT_SECRET (or ENCRYPTION_KEY) in .env to store secrets");
+  return crypto.createHash("sha256").update(`ft-secrets:${fallback}`).digest();
 }
 
 export function encryptSecret(plain: string) {

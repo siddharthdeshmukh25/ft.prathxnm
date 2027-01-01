@@ -192,7 +192,7 @@ export function ResourceManager({ resources, demo }: { resources: ResourceRow[];
                         slug: editingId ? f.slug : slugify(v),
                       }));
                     }}
-                    placeholder="Creator Launch Playbook"
+                    placeholder="Resource title"
                   />
                 </div>
                 <div>
@@ -201,7 +201,7 @@ export function ResourceManager({ resources, demo }: { resources: ResourceRow[];
                     required
                     value={form.slug}
                     onChange={(e) => set("slug", slugify(e.target.value))}
-                    placeholder="creator-launch-playbook"
+                    placeholder="resource-slug"
                   />
                 </div>
                 <div>

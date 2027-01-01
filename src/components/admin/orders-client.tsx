@@ -1,230 +1,52 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Download, RefreshCw, Search } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import Link from "next/link";
+import { Download, FileText, Mail, Package, RefreshCw, Search } from "lucide-react";
 import { formatPrice } from "@/lib/utils";
 
-export type OrderRow = {
-  id: string;
-  orderId: string;
-  paymentId: string;
-  resourceTitle: string;
-  customer: { name: string; email: string; phone: string };
-  gateway: string;
-  currency: "INR" | "USD";
-  amount: number;
-  paymentStatus: string;
-  deliveryStatus: string;
-  invoiceNumber: string;
-  createdAt: string;
-};
+export type OrderRow = { id: string; orderId: string; paymentId: string; resourceTitle: string; customer: { name: string; email: string; phone: string }; gateway: string; currency: "INR" | "USD"; amount: number; paymentStatus: string; deliveryStatus: string; invoiceNumber: string; createdAt: string };
+export type EmailLogRow = { id: string; to: string; subject: string; kind: string; status: "sent" | "failed"; error: string; orderId: string; resourceTitle: string; createdAt: string };
 
-export type EmailLogRow = {
-  id: string;
-  to: string;
-  subject: string;
-  kind: string;
-  status: "sent" | "failed";
-  error: string;
-  orderId: string;
-  resourceTitle: string;
-  createdAt: string;
-};
-
-function payBadge(status: string) {
-  if (status === "paid") return "border-brand/20 bg-brand/10 text-brand-dark";
-  if (status === "failed") return "border-red-200 bg-red-50 text-red-700";
+const filters = ["all", "paid", "pending", "failed", "refunded"] as const;
+function badgeStyle(status: string) {
+  if (status === "paid" || status === "sent") return "border-emerald-200 bg-emerald-50 text-emerald-800";
+  if (status === "failed") return "border-red-200 bg-red-50 text-red-800";
+  if (status === "refunded") return "border-zinc-300 bg-zinc-100 text-zinc-700";
   return "border-amber-200 bg-amber-50 text-amber-800";
 }
+function Status({ value }: { value: string }) { const label = value ? value.replaceAll("_", " ") : "Pending"; return <span className={`inline-flex rounded-full border px-2.5 py-1 text-xs font-medium capitalize ${badgeStyle(value)}`}>{label}</span>; }
+function csvCell(value: string | number) { return `"${String(value).replaceAll('"', '""')}"`; }
 
-export function OrdersClient({
-  orders,
-  emailLogs,
-  initialQuery,
-  demo,
-}: {
-  orders: OrderRow[];
-  emailLogs: EmailLogRow[];
-  initialQuery: string;
-  demo: boolean;
-}) {
+export function OrdersClient({ orders, emailLogs, initialQuery, demo }: { orders: OrderRow[]; emailLogs: EmailLogRow[]; initialQuery: string; demo: boolean }) {
   const router = useRouter();
   const [q, setQ] = useState(initialQuery);
+  const [filter, setFilter] = useState<(typeof filters)[number]>("all");
+  const [tab, setTab] = useState<"orders" | "emails">("orders");
   const [busyId, setBusyId] = useState("");
   const [msg, setMsg] = useState<{ type: "ok" | "err"; text: string } | null>(null);
-
-  function search(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const params = new URLSearchParams();
-    if (q.trim()) params.set("q", q.trim());
-    router.push(`/admin/orders${params.toString() ? `?${params.toString()}` : ""}`);
-  }
-
+  function search(e: React.FormEvent<HTMLFormElement>) { e.preventDefault(); const params = new URLSearchParams(); if (q.trim()) params.set("q", q.trim()); router.push(`/admin/orders${params.toString() ? `?${params}` : ""}`); }
   async function resend(orderId: string) {
-    setBusyId(orderId);
-    setMsg(null);
-    const res = await fetch(`/api/admin/orders/${encodeURIComponent(orderId)}/resend`, { method: "POST" });
-    const data = await res.json().catch(() => ({}));
-    setBusyId("");
-    if (!res.ok) {
-      setMsg({ type: "err", text: data.error || "Resend failed." });
-      return;
-    }
-    setMsg({ type: "ok", text: `Delivery email resent for ${orderId}.` });
-    router.refresh();
+    setBusyId(orderId); setMsg(null); const res = await fetch(`/api/admin/orders/${encodeURIComponent(orderId)}/resend`, { method: "POST" }); const data = await res.json().catch(() => ({})); setBusyId("");
+    if (!res.ok) { setMsg({ type: "err", text: data.error || "Resend failed." }); return; } setMsg({ type: "ok", text: `Delivery email resent for ${orderId}.` }); router.refresh();
+  }
+  const visibleOrders = useMemo(() => filter === "all" ? orders : orders.filter((order) => order.paymentStatus.toLowerCase() === filter), [orders, filter]);
+  function exportCsv() {
+    if (!orders.length) return;
+    const rows = [["Order ID", "Customer", "Email", "Resource", "Amount", "Currency", "Payment status", "Delivery status", "Date"], ...orders.map((o) => [o.orderId, o.customer.name, o.customer.email, o.resourceTitle, o.amount, o.currency, o.paymentStatus, o.deliveryStatus, o.createdAt])];
+    const file = new Blob([rows.map((row) => row.map(csvCell).join(",")).join("\r\n")], { type: "text/csv;charset=utf-8" }); const url = URL.createObjectURL(file); const link = document.createElement("a"); link.href = url; link.download = "orders.csv"; link.click(); URL.revokeObjectURL(url);
   }
 
-  return (
-    <div>
-      <h1 className="text-2xl font-extrabold">Orders &amp; Invoices</h1>
-      <p className="mt-1 text-sm text-ink/55">Search orders, download invoices and resend delivery emails.</p>
+  return <div className="space-y-6">
+    <header className="flex items-start justify-between gap-4"><div><h1>Orders &amp; Invoices</h1><p>Track customer orders, payment status, invoices, and automated email delivery.</p></div><button type="button" disabled={!orders.length} onClick={exportCsv} className="inline-flex h-9 items-center gap-2 rounded-lg border border-zinc-300 bg-white px-3.5 text-sm font-medium text-zinc-800 transition-colors hover:bg-zinc-50 disabled:cursor-not-allowed disabled:opacity-45"><Download className="h-4 w-4" />Export CSV</button></header>
+    {demo && <div className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950">Orders and email logs will appear here as the store receives activity.</div>}
+    <div className="flex gap-1 border-b border-zinc-200" role="tablist" aria-label="Orders and email logs"><button type="button" role="tab" aria-selected={tab === "orders"} onClick={() => setTab("orders")} className={`inline-flex items-center gap-2 border-b-2 px-3 py-2.5 text-sm font-medium ${tab === "orders" ? "border-zinc-950 text-zinc-950" : "border-transparent text-zinc-500 hover:text-zinc-900"}`}>Orders<span className="rounded-full bg-zinc-100 px-2 py-0.5 text-xs tabular-nums text-zinc-700">{orders.length}</span></button><button type="button" role="tab" aria-selected={tab === "emails"} onClick={() => setTab("emails")} className={`inline-flex items-center gap-2 border-b-2 px-3 py-2.5 text-sm font-medium ${tab === "emails" ? "border-zinc-950 text-zinc-950" : "border-transparent text-zinc-500 hover:text-zinc-900"}`}>Email Dispatch Log<span className="rounded-full bg-zinc-100 px-2 py-0.5 text-xs tabular-nums text-zinc-700">{emailLogs.length}</span></button></div>
+    {msg && <p className={`rounded-lg border px-4 py-3 text-sm ${msg.type === "ok" ? "border-emerald-200 bg-emerald-50 text-emerald-800" : "border-red-200 bg-red-50 text-red-800"}`}>{msg.text}</p>}
 
-      <form onSubmit={search} className="mt-5 flex max-w-md gap-2">
-        <Input
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          placeholder="Search order ID, email, name or payment ID"
-        />
-        <Button type="submit" variant="outline">
-          <Search size={15} /> Search
-        </Button>
-      </form>
-
-      {demo && (
-        <p className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-800">
-          Demo mode: MongoDB is not connected. Orders appear here after the database is connected.
-        </p>
-      )}
-      {msg && (
-        <p
-          className={`mt-4 rounded-xl border px-4 py-3 text-xs ${
-            msg.type === "ok" ? "border-brand/20 bg-brand/5 text-brand-dark" : "border-red-200 bg-red-50 text-red-700"
-          }`}
-        >
-          {msg.text}
-        </p>
-      )}
-
-      <Card className="mt-5 overflow-x-auto">
-        <CardHeader><CardTitle className="text-base">All orders ({orders.length})</CardTitle></CardHeader>
-        <CardContent className="p-0">
-          {orders.length === 0 ? (
-            <p className="px-6 pb-6 text-sm text-ink/50">
-              {initialQuery ? "No orders match this search." : "No orders yet."}
-            </p>
-          ) : (
-            <table className="w-full min-w-[860px] text-left text-sm">
-              <thead className="border-b border-line text-xs uppercase tracking-wider text-ink/45">
-                <tr>
-                  <th className="px-5 py-3">Order ID</th>
-                  <th className="px-5 py-3">Customer</th>
-                  <th className="px-5 py-3">Resource</th>
-                  <th className="px-5 py-3">Gateway</th>
-                  <th className="px-5 py-3">Amount</th>
-                  <th className="px-5 py-3">Payment</th>
-                  <th className="px-5 py-3">Delivery</th>
-                  <th className="px-5 py-3">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-line">
-                {orders.map((o) => (
-                  <tr key={o.id}>
-                    <td className="px-5 py-3.5">
-                      <p className="font-mono text-xs font-semibold">{o.orderId}</p>
-                      <p className="text-xs text-ink/45">{o.paymentId || "—"}</p>
-                    </td>
-                    <td className="px-5 py-3.5">
-                      <p className="font-semibold">{o.customer.name}</p>
-                      <p className="text-xs text-ink/45">{o.customer.email}</p>
-                      {o.customer.phone && <p className="text-xs text-ink/40">{o.customer.phone}</p>}
-                    </td>
-                    <td className="px-5 py-3.5 text-ink/65">{o.resourceTitle}</td>
-                    <td className="px-5 py-3.5 capitalize text-ink/65">{o.gateway}</td>
-                    <td className="px-5 py-3.5 font-semibold">{formatPrice(o.amount, o.currency)}</td>
-                    <td className="px-5 py-3.5">
-                      <Badge className={payBadge(o.paymentStatus)}>{o.paymentStatus}</Badge>
-                    </td>
-                    <td className="px-5 py-3.5">
-                      <Badge
-                        className={
-                          o.deliveryStatus === "sent"
-                            ? "border-brand/20 bg-brand/10 text-brand-dark"
-                            : o.deliveryStatus === "failed"
-                              ? "border-red-200 bg-red-50 text-red-700"
-                              : ""
-                        }
-                      >
-                        {o.deliveryStatus}
-                      </Badge>
-                    </td>
-                    <td className="px-5 py-3.5">
-                      <div className="flex flex-wrap gap-2">
-                        <a
-                          href={`/api/admin/orders/${encodeURIComponent(o.orderId)}/invoice`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex h-9 items-center gap-1.5 rounded-full border border-line bg-white px-4 text-xs font-semibold hover:bg-canvas"
-                        >
-                          <Download size={13} /> Invoice
-                        </a>
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          disabled={busyId === o.orderId}
-                          onClick={() => void resend(o.orderId)}
-                        >
-                          <RefreshCw size={13} /> {busyId === o.orderId ? "..." : "Resend"}
-                        </Button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
-        </CardContent>
-      </Card>
-
-      <Card className="mt-6">
-        <CardHeader><CardTitle className="text-base">Recent email dispatch log</CardTitle></CardHeader>
-        <CardContent>
-          {emailLogs.length === 0 ? (
-            <p className="text-sm text-ink/50">No emails logged yet.</p>
-          ) : (
-            <div className="divide-y divide-line">
-              {emailLogs.map((log) => (
-                <div key={log.id} className="flex flex-wrap items-start justify-between gap-2 py-2.5 text-sm">
-                  <div>
-                    <p className="font-medium">{log.subject || "(no subject)"}</p>
-                    <p className="text-xs text-ink/45">
-                      {log.to} · {log.kind}
-                      {log.orderId ? ` · ${log.orderId}` : ""}
-                      {log.error ? ` · ${log.error}` : ""}
-                    </p>
-                  </div>
-                  <div className="text-right">
-                    <Badge
-                      className={
-                        log.status === "sent"
-                          ? "border-brand/20 bg-brand/10 text-brand-dark"
-                          : "border-red-200 bg-red-50 text-red-700"
-                      }
-                    >
-                      {log.status}
-                    </Badge>
-                    <p className="mt-1 text-[11px] text-ink/40">{new Date(log.createdAt).toLocaleString()}</p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </CardContent>
-      </Card>
-    </div>
-  );
+    {tab === "orders" ? <section className="overflow-hidden rounded-xl border border-zinc-200 bg-white"><div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200 px-4 py-3"><form onSubmit={search} className="w-full sm:w-80"><label className="relative block"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" /><input type="search" name="orders-search" autoComplete="off" data-lpignore="true" data-1p-ignore="true" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search orders, customers..." className="h-9 w-full rounded-lg border border-zinc-300 bg-white pl-9 pr-3 text-sm text-zinc-900 placeholder:text-zinc-400 outline-none focus:border-zinc-900 focus:ring-1 focus:ring-zinc-900" /></label></form><div className="flex flex-wrap items-center gap-1">{filters.map((value) => <button key={value} type="button" onClick={() => setFilter(value)} className={`rounded-lg px-2.5 py-1.5 text-xs font-medium capitalize transition-colors ${filter === value ? "bg-zinc-950 text-white" : "text-zinc-600 hover:bg-zinc-100 hover:text-zinc-950"}`}>{value}</button>)}</div></div>
+      <div className="overflow-x-auto"><table className="w-full min-w-[1020px] text-left text-sm"><thead className="h-10 border-b border-zinc-200 bg-zinc-50/80 text-xs font-medium uppercase tracking-wider text-zinc-500"><tr><th className="px-4">Order ID</th><th className="px-4">Customer</th><th className="px-4">Item / Resource</th><th className="px-4 text-right">Amount</th><th className="px-4">Status</th><th className="px-4">Date</th><th className="px-4">Actions</th></tr></thead><tbody className="divide-y divide-zinc-200">{visibleOrders.map((o) => <tr key={o.id} className="transition-colors hover:bg-zinc-50/60"><td className="px-4 py-3"><p className="font-mono text-xs font-medium tabular-nums text-zinc-900">{o.orderId}</p>{o.invoiceNumber && <p className="mt-0.5 text-[11px] text-zinc-500">{o.invoiceNumber}</p>}</td><td className="px-4 py-3"><p className="font-medium text-zinc-900">{o.customer.name || "Customer"}</p><p className="text-xs text-zinc-500">{o.customer.email}</p></td><td className="px-4 py-3 text-zinc-800">{o.resourceTitle}</td><td className="px-4 py-3 text-right font-medium tabular-nums text-zinc-900">{formatPrice(o.amount, o.currency)}</td><td className="px-4 py-3"><Status value={o.paymentStatus} /></td><td className="whitespace-nowrap px-4 py-3 text-xs tabular-nums text-zinc-600">{new Date(o.createdAt).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" })}</td><td className="px-4 py-3"><div className="flex items-center gap-1"><a href={`/api/admin/orders/${encodeURIComponent(o.orderId)}/invoice`} target="_blank" rel="noopener noreferrer" title="Download invoice" aria-label={`Download invoice for ${o.orderId}`} className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-zinc-300 px-2.5 text-xs font-medium text-zinc-800 hover:bg-zinc-50"><FileText className="h-3.5 w-3.5" />Invoice</a><button type="button" title="Resend delivery email" aria-label={`Resend email for ${o.orderId}`} disabled={busyId === o.orderId} onClick={() => void resend(o.orderId)} className="inline-flex h-8 items-center justify-center rounded-lg border border-zinc-300 px-2.5 text-zinc-700 hover:bg-zinc-50 disabled:opacity-50"><RefreshCw className={`h-3.5 w-3.5 ${busyId === o.orderId ? "animate-spin" : ""}`} /></button></div></td></tr>)}</tbody></table>
+      {!visibleOrders.length && <div className="flex flex-col items-center py-16 text-center"><span className="flex h-10 w-10 items-center justify-center rounded-lg border border-zinc-200 bg-zinc-50 text-zinc-500"><Package className="h-5 w-5" /></span><p className="mt-3 text-sm font-semibold text-zinc-900">{initialQuery || filter !== "all" ? "No matching orders" : "No orders yet"}</p><p className="mt-1 text-sm text-zinc-500">{initialQuery || filter !== "all" ? "Adjust your search or status filter." : "Completed checkouts and generated invoices will appear here."}</p>{(initialQuery || filter !== "all") && <button type="button" onClick={() => { setFilter("all"); setQ(""); router.push("/admin/orders"); }} className="mt-3 text-sm font-medium text-zinc-900 underline underline-offset-4">Clear filters</button>}</div>}</div>
+    </section> : <section className="overflow-hidden rounded-xl border border-zinc-200 bg-white"><div className="overflow-x-auto"><table className="w-full min-w-[900px] text-left text-sm"><thead className="h-10 border-b border-zinc-200 bg-zinc-50/80 text-xs font-medium uppercase tracking-wider text-zinc-500"><tr><th className="px-4">Recipient</th><th className="px-4">Template / Type</th><th className="px-4">Status</th><th className="px-4">Details / Error</th><th className="px-4">Timestamp</th><th className="px-4">Action</th></tr></thead><tbody className="divide-y divide-zinc-200">{emailLogs.map((log) => <tr key={log.id} className="hover:bg-zinc-50/60"><td className="px-4 py-3 text-sm font-medium text-zinc-900">{log.to}</td><td className="px-4 py-3"><span className="rounded-full border border-zinc-200 bg-zinc-50 px-2.5 py-1 text-xs font-medium capitalize text-zinc-700">{log.kind}</span>{log.subject && <p className="mt-1 max-w-56 truncate text-xs text-zinc-500">{log.subject}</p>}</td><td className="px-4 py-3"><Status value={log.status} /></td><td className="max-w-sm px-4 py-3 text-sm text-zinc-700">{log.error || log.resourceTitle || (log.orderId ? `Order ${log.orderId}` : "—")}{log.status === "failed" && /smtp|email.*config|provider/i.test(log.error) && <span className="ml-2 whitespace-nowrap"><a className="text-xs font-medium text-zinc-900 underline underline-offset-4" href="/admin/settings/email">Configure SMTP →</a></span>}</td><td className="whitespace-nowrap px-4 py-3 text-xs tabular-nums text-zinc-500">{new Date(log.createdAt).toLocaleString()}</td><td className="px-4 py-3">{log.status === "failed" && log.orderId ? <button type="button" disabled={busyId === log.orderId} onClick={() => void resend(log.orderId)} className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-zinc-300 bg-white px-3 text-xs font-medium text-zinc-800 hover:bg-zinc-50 disabled:opacity-50"><RefreshCw className={`h-3 w-3 ${busyId === log.orderId ? "animate-spin" : ""}`} />Retry</button> : <span className="text-xs text-zinc-400">—</span>}</td></tr>)}</tbody></table>{!emailLogs.length && <div className="flex flex-col items-center py-16 text-center"><span className="flex h-10 w-10 items-center justify-center rounded-lg border border-zinc-200 bg-zinc-50 text-zinc-500"><Mail className="h-5 w-5" /></span><p className="mt-3 text-sm font-semibold text-zinc-900">No email dispatches yet</p><p className="mt-1 text-sm text-zinc-500">Delivery attempts will appear here.</p></div>}</div></section>}
+  </div>;
 }

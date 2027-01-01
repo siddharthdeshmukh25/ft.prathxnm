@@ -1,6 +1,6 @@
 import "server-only";
 import { connectDb, isDbConfigured } from "./db";
-import { EmailConfig, GatewayConfig } from "@/models";
+import { EmailConfig, GatewayConfig, SiteSettings } from "@/models";
 import { decryptSecret } from "./crypto";
 
 export type EmailRuntimeConfig = {
@@ -80,6 +80,34 @@ export async function getEmailRuntimeConfig(): Promise<EmailRuntimeConfig> {
   };
 }
 
+/** Cloudflare Turnstile keys saved from Admin > Self Info & Branding (env is only a fallback). */
+export async function getTurnstileConfig(): Promise<{ siteKey: string; secret: string }> {
+  if (isDbConfigured()) {
+    try {
+      await connectDb();
+      const doc = await SiteSettings.findOne().sort({ updatedAt: -1 }).lean();
+      const d = doc as unknown as { turnstileSiteKey?: string; turnstileSecretEnc?: string } | null;
+      if (d?.turnstileSiteKey) {
+        let secret = "";
+        if (d.turnstileSecretEnc) {
+          try {
+            secret = decryptSecret(d.turnstileSecretEnc);
+          } catch {
+            secret = "";
+          }
+        }
+        return { siteKey: d.turnstileSiteKey, secret };
+      }
+    } catch (err) {
+      console.error("[config] getTurnstileConfig failed:", err);
+    }
+  }
+  return {
+    siteKey: process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || "",
+    secret: process.env.TURNSTILE_SECRET_KEY || "",
+  };
+}
+
 export type GatewayRuntime = {
   razorpay: {
     enabled: boolean;
@@ -102,8 +130,8 @@ export type GatewayRuntime = {
 /** Reads payment gateway settings from MongoDB with decrypted secrets. */
 export async function getGatewayRuntime(): Promise<GatewayRuntime> {
   const empty: GatewayRuntime = {
-    razorpay: { enabled: false, mode: "test", keyId: "", keySecret: "", webhookSecret: "", allowInternational: false },
-    paypal: { enabled: false, mode: "sandbox", clientId: "", clientSecret: "", webhookId: "" },
+    razorpay: { enabled: false, mode: "live", keyId: "", keySecret: "", webhookSecret: "", allowInternational: false },
+    paypal: { enabled: false, mode: "live", clientId: "", clientSecret: "", webhookId: "" },
     routingMode: "split",
   };
   if (!isDbConfigured()) return empty;

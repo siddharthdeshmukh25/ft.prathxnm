@@ -17,6 +17,12 @@ export function hashIp(ip: string) {
   return crypto.createHash("sha256").update(`${ip}:${new Date().toISOString().slice(0, 10)}`).digest("hex");
 }
 
+/** Stable, non-reversible address hash for long-lived per-IP subscriber caps. */
+export function hashSubscriberIp(ip: string) {
+  const secret = process.env.JWT_SECRET || "dev-only-secret-change-me";
+  return crypto.createHmac("sha256", secret).update(`newsletter:${ip}`).digest("hex");
+}
+
 const memory = new Map<string, { count: number; expiresAt: number }>();
 
 export async function checkRateLimit(key: string, limit: number, windowMinutes: number) {

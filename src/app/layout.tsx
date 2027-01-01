@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Instrument_Serif, Plus_Jakarta_Sans } from "next/font/google";
 import { getSiteSettings } from "@/lib/queries";
+import NextTopLoader from "nextjs-toploader";
 import "./globals.css";
 
 const ui = Plus_Jakarta_Sans({
@@ -28,7 +29,7 @@ export async function generateMetadata(): Promise<Metadata> {
       default: `${s.brandName} — Digital Resources for Creators`,
       template: `%s | ${s.brandName}`,
     },
-    description: s.tagline || "Buy ready-to-use digital resources with zero-login checkout and instant email delivery.",
+    description: s.tagline || "Explore practical digital resources with secure checkout and email delivery.",
     applicationName: s.brandName,
     icons: s.faviconUrl ? { icon: s.faviconUrl } : undefined,
     openGraph: {
@@ -51,7 +52,10 @@ export async function generateMetadata(): Promise<Metadata> {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={`${ui.variable} ${serifItalic.variable}`}>
-      <body className="bg-canvas font-sans text-ink antialiased">{children}</body>
+      <body className="bg-canvas font-sans text-ink antialiased">
+        <NextTopLoader color="#18181b" height={2} showSpinner={false} crawlSpeed={150} speed={200} shadow={false} />
+        {children}
+      </body>
     </html>
   );
 }

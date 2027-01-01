@@ -53,14 +53,14 @@ export function SubscribersClient({
         </div>
         <a
           href="/api/admin/subscribers/export"
-          className="inline-flex h-11 items-center gap-2 rounded-full border border-line bg-white px-6 text-sm font-semibold hover:bg-canvas"
+          className="inline-flex h-9 items-center gap-2 rounded-lg border border-zinc-300 bg-white px-3.5 text-sm font-medium text-zinc-800 hover:bg-zinc-50"
         >
           <Download size={15} /> Export CSV
         </a>
       </div>
 
       <form onSubmit={search} className="mt-5 flex max-w-md gap-2">
-        <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search subscribers by email" />
+        <Input type="search" name="subscribers-search" autoComplete="off" data-lpignore="true" data-1p-ignore="true" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search subscribers by email" />
         <Button type="submit" variant="outline">
           <Search size={15} /> Search
         </Button>

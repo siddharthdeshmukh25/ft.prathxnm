@@ -4,6 +4,7 @@ import { paymentSettingsSchema } from "@/lib/validators";
 import { GatewayConfig } from "@/models";
 import { sanitize } from "@/lib/security";
 import { encryptSecret } from "@/lib/crypto";
+import { revalidateTag } from "next/cache";
 
 export async function PUT(req: Request) {
   const deny = await requireAdmin(req, { mutating: true });
@@ -59,5 +60,6 @@ export async function PUT(req: Request) {
     );
   }
 
+  revalidateTag("gateway-settings");
   return NextResponse.json({ ok: true });
 }

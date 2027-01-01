@@ -3,6 +3,7 @@ import { requireAdmin } from "@/lib/admin-guard";
 import { resourceSchema } from "@/lib/validators";
 import { Resource } from "@/models";
 import { sanitize } from "@/lib/security";
+import { revalidateTag } from "next/cache";
 
 export async function POST(req: Request) {
   const deny = await requireAdmin(req, { mutating: true });
@@ -18,5 +19,6 @@ export async function POST(req: Request) {
   if (existing) return NextResponse.json({ error: "This slug already exists. Choose a unique slug." }, { status: 409 });
 
   const doc = await Resource.create(parsed.data);
+  revalidateTag("resources");
   return NextResponse.json({ ok: true, id: String(doc._id) });
 }

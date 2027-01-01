@@ -52,7 +52,8 @@ export function AdminSidebar() {
             <Link
               key={item.href}
               href={item.href}
-              className={`flex shrink-0 items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium transition ${
+              prefetch={true}
+              className={`flex shrink-0 items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition ${
                 active ? "bg-ink text-white" : "text-ink/65 hover:bg-canvas hover:text-ink"
               }`}
             >
@@ -64,7 +65,7 @@ export function AdminSidebar() {
       </nav>
       <button
         onClick={logout}
-        className="m-3 flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium text-red-600 hover:bg-red-50"
+        className="m-3 flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-red-600 hover:bg-red-50"
       >
         <LogOut size={16} /> Logout
       </button>

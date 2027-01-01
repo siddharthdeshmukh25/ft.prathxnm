@@ -38,9 +38,10 @@ export function escapeHtml(value: string) {
     .replace(/'/g, "&#39;");
 }
 
-/** Cloudflare Turnstile verification. When no secret is set, the check is skipped. */
+/** Cloudflare Turnstile verification. Keys come from the admin panel; when no secret is set the check is skipped. */
 export async function verifyTurnstile(token: string | undefined, ip: string) {
-  const secret = process.env.TURNSTILE_SECRET_KEY;
+  const { getTurnstileConfig } = await import("./config");
+  const { secret } = await getTurnstileConfig();
   if (!secret) return true;
   if (!token) return false;
   try {

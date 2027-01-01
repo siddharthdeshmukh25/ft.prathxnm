@@ -3,6 +3,7 @@ import { requireAdmin } from "@/lib/admin-guard";
 import { resourceSchema } from "@/lib/validators";
 import { Resource } from "@/models";
 import { sanitize } from "@/lib/security";
+import { revalidateTag } from "next/cache";
 
 type Ctx = { params: Promise<{ id: string }> };
 
@@ -22,6 +23,7 @@ export async function PATCH(req: Request, { params }: Ctx) {
 
   const updated = await Resource.findByIdAndUpdate(id, { $set: parsed.data }, { new: true }).lean();
   if (!updated) return NextResponse.json({ error: "Resource not found." }, { status: 404 });
+  revalidateTag("resources");
   return NextResponse.json({ ok: true });
 }
 
@@ -32,5 +34,6 @@ export async function DELETE(req: Request, { params }: Ctx) {
   const { id } = await params;
   const deleted = await Resource.findByIdAndDelete(id).lean();
   if (!deleted) return NextResponse.json({ error: "Resource not found." }, { status: 404 });
+  revalidateTag("resources");
   return NextResponse.json({ ok: true });
 }

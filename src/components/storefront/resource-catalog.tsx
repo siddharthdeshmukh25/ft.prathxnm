@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Search } from "lucide-react";
+import { PackageOpen, Search } from "lucide-react";
 import { ResourceCard } from "./resource-card";
 import type { ResourceView } from "@/lib/queries";
 
@@ -19,6 +19,24 @@ export function ResourceCatalog({ resources }: { resources: ResourceView[] }) {
       return inCategory && inQuery;
     });
   }, [resources, query, category]);
+
+  if (resources.length === 0) {
+    return (
+      <div className="relative isolate mx-auto mt-8 max-w-3xl overflow-hidden py-14 text-center sm:py-20">
+        <div aria-hidden="true" className="absolute inset-x-8 top-1/2 -z-10 h-36 -translate-y-1/2 rounded-full bg-gradient-to-r from-transparent via-brand/5 to-transparent blur-2xl" />
+        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-brand/10 text-brand ring-8 ring-brand/[0.035]">
+          <PackageOpen size={25} strokeWidth={1.7} />
+        </div>
+        <p className="mt-7 text-[11px] font-semibold uppercase tracking-[0.18em] text-brand">A new collection is taking shape</p>
+        <h2 className="mt-3 font-display text-2xl font-bold tracking-tight text-ink sm:text-3xl">
+          A fresh drop is on the way.
+        </h2>
+        <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-ink/55 sm:text-base">
+          We’re putting together practical resources for your next project. Check back soon.
+        </p>
+      </div>
+    );
+  }
 
   return (
     <div>

@@ -117,7 +117,7 @@ function mapOrder(doc: Record<string, unknown>): AdminOrder {
 export async function listAdminResources(): Promise<AdminResource[]> {
   if (!isDbConfigured()) return [];
   await connectDb();
-  const docs = await Resource.find().sort({ createdAt: -1 }).lean();
+  const docs = await Resource.find().select("_id title slug category description images priceINR priceUSD deliveryUrl deliveryInstructions isActive salesCount createdAt").sort({ createdAt: -1 }).lean();
   return docs.map((d) => {
     const r = d as unknown as Record<string, unknown>;
     const imgs = (r.images || []) as { url?: string; publicId?: string }[];
@@ -153,14 +153,14 @@ export async function listOrders(search = ""): Promise<AdminOrder[]> {
         ],
       }
     : {};
-  const docs = await Order.find(filter).sort({ createdAt: -1 }).limit(200).lean();
+  const docs = await Order.find(filter).select("_id orderId paymentId resourceTitle customer gateway currency amount paymentStatus deliveryStatus invoiceNumber createdAt").sort({ createdAt: -1 }).limit(200).lean();
   return (docs as unknown as Record<string, unknown>[]).map(mapOrder);
 }
 
 export async function listInquiries(): Promise<AdminInquiry[]> {
   if (!isDbConfigured()) return [];
   await connectDb();
-  const docs = await Inquiry.find().sort({ createdAt: -1 }).limit(300).lean();
+  const docs = await Inquiry.find().select("_id type ticketId name email age orderId issueType message status adminNote createdAt").sort({ createdAt: -1 }).limit(300).lean();
   return (docs as unknown as Record<string, unknown>[]).map((d) => ({
     id: String(d._id),
     type: (d.type as "contact" | "support") || "contact",
@@ -182,7 +182,7 @@ export async function listSubscribers(search = ""): Promise<AdminSubscriber[]> {
   await connectDb();
   const q = search.trim();
   const filter: Record<string, unknown> = q ? { email: { $regex: q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), $options: "i" } } : {};
-  const docs = await Subscriber.find(filter).sort({ subscribedAt: -1 }).limit(2000).lean();
+  const docs = await Subscriber.find(filter).select("_id email sourcePage subscribedAt createdAt").sort({ subscribedAt: -1 }).limit(2000).lean();
   return (docs as unknown as Record<string, unknown>[]).map((d) => ({
     id: String(d._id),
     email: (d.email as string) || "",
@@ -194,7 +194,7 @@ export async function listSubscribers(search = ""): Promise<AdminSubscriber[]> {
 export async function listEmailLogs(limit = 15): Promise<AdminEmailLog[]> {
   if (!isDbConfigured()) return [];
   await connectDb();
-  const docs = await EmailLog.find().sort({ createdAt: -1 }).limit(limit).lean();
+  const docs = await EmailLog.find().select("_id to subject kind status error orderId resourceTitle createdAt").sort({ createdAt: -1 }).limit(limit).lean();
   return (docs as unknown as Record<string, unknown>[]).map((d) => ({
     id: String(d._id),
     to: (d.to as string) || "",
@@ -296,22 +296,27 @@ export async function getDashboardStats(): Promise<DashboardStats> {
   }
 }
 
-export async function getProfileForAdmin(): Promise<SiteSettingsView> {
-  if (!isDbConfigured()) return demoSiteSettings;
+export type AdminProfileSettings = SiteSettingsView & { turnstileSecretMasked: boolean };
+
+export async function getProfileForAdmin(): Promise<AdminProfileSettings> {
+  if (!isDbConfigured()) return { ...demoSiteSettings, turnstileSecretMasked: false };
   try {
     await connectDb();
     const { SiteSettings } = await import("@/models");
     const doc = await SiteSettings.findOne().sort({ updatedAt: -1 }).lean();
-    if (!doc) return demoSiteSettings;
-    const d = doc as unknown as Partial<SiteSettingsView>;
+    if (!doc) return { ...demoSiteSettings, turnstileSecretMasked: false };
+    const { turnstileSecretEnc, ...d } = doc as unknown as Partial<SiteSettingsView> & {
+      turnstileSecretEnc?: string;
+    };
     return {
       ...demoSiteSettings,
       ...d,
+      turnstileSecretMasked: Boolean(turnstileSecretEnc),
       socials: { ...demoSiteSettings.socials, ...(d.socials || {}) },
     };
   } catch (err) {
     console.error("[admin-queries] getProfileForAdmin failed:", err);
-    return demoSiteSettings;
+    return { ...demoSiteSettings, turnstileSecretMasked: false };
   }
 }
 
@@ -323,8 +328,8 @@ export type MaskedGatewaySettings = {
 
 export async function getMaskedGatewaySettings(): Promise<MaskedGatewaySettings> {
   const empty: MaskedGatewaySettings = {
-    razorpay: { enabled: false, mode: "test", keyId: "", keySecretMasked: false, webhookSecretMasked: false, allowInternational: false },
-    paypal: { enabled: false, mode: "sandbox", clientId: "", clientSecretMasked: false, webhookId: "" },
+    razorpay: { enabled: false, mode: "live", keyId: "", keySecretMasked: false, webhookSecretMasked: false, allowInternational: false },
+    paypal: { enabled: false, mode: "live", clientId: "", clientSecretMasked: false, webhookId: "" },
     routingMode: "split",
   };
   if (!isDbConfigured()) return empty;

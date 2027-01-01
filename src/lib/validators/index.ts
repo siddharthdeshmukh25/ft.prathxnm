@@ -4,7 +4,7 @@ export const checkoutSchema = z.object({
   name: z.string().trim().min(2).max(80),
   email: z.string().trim().email(),
   gender: z.enum(["male", "female", "other"]),
-  phone: z.string().trim().regex(/^[0-9+\-\s]{7,15}$/),
+  phone: z.string().trim().regex(/^[0-9+\-\s]{7,15}$/).or(z.literal("")).optional().default(""),
   pinCode: z.string().trim().regex(/^[0-9A-Za-z\-\s]{3,10}$/),
   currency: z.enum(["INR", "USD"]),
   gateway: z.enum(["razorpay", "paypal"]).optional(),
@@ -68,6 +68,8 @@ export const profileSchema = z.object({
     }),
   aboutImageUrl: z.string().trim().url().or(z.literal("")).default(""),
   supportEmail: z.string().trim().email().or(z.literal("")).default(""),
+  turnstileSiteKey: z.string().trim().max(200).default(""),
+  turnstileSecret: z.string().trim().max(300).optional(),
   phone: z.string().trim().max(30).default(""),
   address: z.string().trim().max(300).default(""),
   socials: z
@@ -85,7 +87,7 @@ export const profileSchema = z.object({
 export const paymentSettingsSchema = z.object({
   razorpay: z.object({
     enabled: z.boolean().default(false),
-    mode: z.enum(["test", "live"]).default("test"),
+    mode: z.enum(["test", "live"]).default("live"),
     keyId: z.string().trim().max(120).default(""),
     keySecret: z.string().trim().max(300).optional(),
     webhookSecret: z.string().trim().max(300).optional(),
@@ -93,7 +95,7 @@ export const paymentSettingsSchema = z.object({
   }),
   paypal: z.object({
     enabled: z.boolean().default(false),
-    mode: z.enum(["sandbox", "live"]).default("sandbox"),
+    mode: z.enum(["sandbox", "live"]).default("live"),
     clientId: z.string().trim().max(300).default(""),
     clientSecret: z.string().trim().max(300).optional(),
     webhookId: z.string().trim().max(200).default(""),

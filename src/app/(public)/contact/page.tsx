@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { ContactForm } from "@/components/storefront/forms";
+import Link from "next/link";
 import { getSiteSettings } from "@/lib/queries";
 
 export const metadata: Metadata = {
@@ -35,7 +36,7 @@ export default async function ContactPage() {
           {settings.address && <p className="mt-2">Address: {settings.address}</p>}
           <p className="mt-4 text-xs text-ink/50">
             Looking for help with an order? Use the{" "}
-            <a href="/support" className="font-medium text-brand underline">Support page</a> to raise a ticket.
+            <Link href="/support" prefetch={true} className="font-medium text-brand underline">Support page</Link> to raise a ticket.
           </p>
         </aside>
       </div>

@@ -64,28 +64,50 @@ function isPrivateIp(ip: string) {
   );
 }
 
+async function fetchJson(url: string) {
+  try {
+    const res = await fetch(url, { signal: AbortSignal.timeout(3500), cache: "no-store" });
+    if (!res.ok) return null;
+    return (await res.json()) as Record<string, unknown>;
+  } catch {
+    return null;
+  }
+}
+
+function twoLetter(value: unknown): string | null {
+  return typeof value === "string" && /^[a-z]{2}$/i.test(value) ? value.toUpperCase() : null;
+}
+
 /** Free IP geolocation (no API key). `ip = null` looks up the server's own public IP. */
 async function lookupCountry(ip: string | null): Promise<string | null> {
   const key = ip ?? "__self__";
   const cached = cacheGet(key);
   if (cached !== undefined) return cached;
-  try {
-    const url = ip
-      ? `http://ip-api.com/json/${encodeURIComponent(ip)}?fields=countryCode`
-      : "http://ip-api.com/json/?fields=countryCode";
-    const res = await fetch(url, { signal: AbortSignal.timeout(2500), cache: "no-store" });
-    if (!res.ok) {
-      cacheSet(key, null);
-      return null;
+
+  const target = ip ? encodeURIComponent(ip) : "";
+  const providers = [
+    // ip-api.com first, ipwho.is as a second try when the first one fails or is rate limited.
+    async () => {
+      const data = await fetchJson(`http://ip-api.com/json/${target}?fields=countryCode,status`);
+      if (!data || data.status !== "success") return null;
+      return twoLetter(data.countryCode);
+    },
+    async () => {
+      const data = await fetchJson(`https://ipwho.is/${target}?fields=country_code,success`);
+      if (!data || data.success === false) return null;
+      return twoLetter(data.country_code);
+    },
+  ];
+
+  for (const provider of providers) {
+    const code = await provider();
+    if (code) {
+      cacheSet(key, code);
+      return code;
     }
-    const data = (await res.json()) as { countryCode?: string; status?: string };
-    const code = data.status === "success" && data.countryCode ? data.countryCode.toUpperCase() : null;
-    cacheSet(key, code);
-    return code;
-  } catch {
-    cacheSet(key, null);
-    return null;
   }
+  cacheSet(key, null);
+  return null;
 }
 
 /**
